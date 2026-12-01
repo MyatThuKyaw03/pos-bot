@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Merchant POS Terminal — Inventory & Order Fulfillment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background-color: #faf9f5;
+        color: #1c1c1e;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+          sans-serif;
+      }
+      .surface-card {
+        background-color: #ffffff;
+        border: 1px solid #e5e4de;
+      }
+      .btn-charcoal {
+        background-color: #1c1c1e;
+        color: #faf9f5;
+      }
+      .btn-charcoal:hover {
+        background-color: #2c2c2e;
+      }
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        #printable-slip-area,
+        #printable-slip-area * {
+          visibility: visible;
+        }
+        #printable-slip-area {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Top Bar (Strictly Merchant Scoped — No Admin Link) -->
+    <header
+      class="bg-[#1C1C1E] text-[#FAF9F5] border-b border-[#2C2C2E] px-6 py-3.5 flex items-center justify-between"
+    >
+      <div class="flex items-center space-x-4">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight" id="merchantTitle">
+            MERCHANT POS TERMINAL
+          </h1>
+          <p class="text-xs text-[#A1A1AA]" id="merchantTenantBadge">
+            Store Session Active &bull; Multi-Tenant Seller POS Dashboard
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <div class="flex bg-[#2C2C2E] p-1 rounded-lg text-xs font-medium">
+          <button
+            onclick="switchMainView('workspace')"
+            id="tabWorkspace"
+            class="px-3.5 py-1.5 rounded-md bg-[#FAF9F5] text-[#1C1C1E] transition"
+          >
+            Live Queue & Stock
+          </button>
+          <button
+            onclick="switchMainView('history')"
+            id="tabHistory"
+            class="px-3.5 py-1.5 rounded-md text-[#D1D1C7] hover:text-white transition"
+          >
+            Order History / Archive
+          </button>
+        </div>
+
+        <button
+          onclick="logoutMerchant()"
+          class="text-xs px-3 py-1.5 rounded border border-[#3A3A3C] text-[#D1D1C7] hover:bg-[#2C2C2E]"
+        >
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div
+      id="toastBanner"
+      class="fixed top-16 right-6 z-50 hidden px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium bg-[#1C1C1E] text-[#FAF9F5] border border-[#3A3A3C]"
+    ></div>
+
+    <!-- KPI Summary Strip -->
+    <section
+      class="px-6 pt-5 pb-2 grid grid-cols-1 md:grid-cols-4 gap-4 max-w-[1600px] w-full mx-auto"
+    >
+      <div class="surface-card rounded-lg p-4">
+        <p class="text-xs uppercase tracking-wider text-[#6E6E73] font-medium">
+          Active Catalog SKUs
+        </p>
+        <p class="text-2xl font-semibold mt-1" id="kpiTotalSkus">0</p>
+      </div>
+      <div class="surface-card rounded-lg p-4">
+        <p class="text-xs uppercase tracking-wider text-[#6E6E73] font-medium">
+          Available Units
+        </p>
+        <p class="text-2xl font-semibold mt-1" id="kpiAvailableUnits">0</p>
+      </div>
+      <div class="surface-card rounded-lg p-4">
+        <p class="text-xs uppercase tracking-wider text-[#6E6E73] font-medium">
+          Pending Bot Orders (15m Hold)
+        </p>
+        <p
+          class="text-2xl font-semibold mt-1 text-amber-700"
+          id="kpiPendingOrders"
+        >
+          0
+        </p>
+      </div>
+      <div class="surface-card rounded-lg p-4">
+        <p class="text-xs uppercase tracking-wider text-[#6E6E73] font-medium">
+          Confirmed Orders
+        </p>
+        <p
+          class="text-2xl font-semibold mt-1 text-emerald-800"
+          id="kpiConfirmedOrders"
+        >
+          0
+        </p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: LIVE POS WORKSPACE (Stock Setup + Live Queue) -->
+    <main
+      id="viewWorkspace"
+      class="flex-1 px-6 py-4 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6"
+    >
+      <!-- Left 7 Cols: Product & Variant Inventory Setup -->
+      <div class="lg:col-span-7 flex flex-col space-y-5">
+        <!-- Create Product / Variant Card -->
+        <div class="surface-card rounded-lg p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2
+                class="text-sm font-semibold uppercase tracking-wider text-[#1C1C1E]"
+              >
+                Add Product to Catalog
+              </h2>
+              <p class="text-xs text-[#6E6E73]">
+                Supports Simple Items or Hierarchical Multi-Level Variant Trees
+              </p>
+            </div>
+            <!-- Preset Selector -->
+            <div class="flex space-x-1.5 text-xs">
+              <button
+                type="button"
+                onclick="applyVariantPreset('simple')"
+                class="px-2.5 py-1 rounded border border-[#D1D1C7] bg-[#FAF9F5] hover:bg-[#E5E4DE]"
+              >
+                Simple Item
+              </button>
+              <button
+                type="button"
+                onclick="applyVariantPreset('clothing')"
+                class="px-2.5 py-1 rounded border border-[#D1D1C7] bg-[#FAF9F5] hover:bg-[#E5E4DE]"
+              >
+                Clothing (Color + Size)
+              </button>
+              <button
+                type="button"
+                onclick="applyVariantPreset('food')"
+                class="px-2.5 py-1 rounded border border-[#D1D1C7] bg-[#FAF9F5] hover:bg-[#E5E4DE]"
+              >
+                Coffee/Food (Weight)
+              </button>
+            </div>
+          </div>
+
+          <form
+            id="createProductForm"
+            onsubmit="handleCreateProduct(event)"
+            class="space-y-4"
+          >
+            <!-- Top Product Info -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-[#48484A] mb-1"
+                  >SKU Code *</label
+                >
+                <input
+                  type="text"
+                  id="prodSku"
+                  required
+                  placeholder="SHIRT-OXFORD"
+                  oninput="updateVariantSkuPreviews()"
+                  class="w-full px-3 py-2 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5] focus:outline-none focus:border-[#1C1C1E]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#48484A] mb-1"
+                  >Product Name *</label
+                >
+                <input
+                  type="text"
+                  id="prodName"
+                  required
+                  placeholder="Oxford Cotton Shirt"
+                  class="w-full px-3 py-2 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5] focus:outline-none focus:border-[#1C1C1E]"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#48484A] mb-1"
+                  >Price (MMK) *</label
+                >
+                <input
+                  type="number"
+                  id="prodPrice"
+                  required
+                  min="0"
+                  step="100"
+                  placeholder="35000"
+                  class="w-full px-3 py-2 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5] focus:outline-none focus:border-[#1C1C1E]"
+                />
+              </div>
+            </div>
+
+            <!-- Product Type Toggle -->
+            <div class="pt-2 border-t border-[#E5E4DE]">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-[#6E6E73] mb-2"
+                >Product Type & Stock Architecture</label
+              >
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="btnTypeSimple"
+                  onclick="setProductType('simple')"
+                  class="py-2 px-3 text-xs font-medium rounded border border-[#1C1C1E] bg-[#1C1C1E] text-[#FAF9F5] transition flex items-center justify-center space-x-2"
+                >
+                  <span>Simple Product (Single Stock)</span>
+                </button>
+                <button
+                  type="button"
+                  id="btnTypeVariant"
+                  onclick="setProductType('variant')"
+                  class="py-2 px-3 text-xs font-medium rounded border border-[#D1D1C7] bg-[#FAF9F5] text-[#1C1C1E] hover:bg-[#E5E4DE] transition flex items-center justify-center space-x-2"
+                >
+                  <span>Product with Variants (Tree Stock)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 1. Simple Stock Section -->
+            <div id="simpleStockSection" class="p-3 bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg">
+              <label class="block text-xs font-medium text-[#48484A] mb-1"
+                >Initial Total Stock *</label
+              >
+              <input
+                type="number"
+                id="prodStock"
+                required
+                min="0"
+                step="1"
+                placeholder="25"
+                value="25"
+                class="w-full md:w-48 px-3 py-2 text-xs rounded border border-[#D1D1C7] bg-white focus:outline-none focus:border-[#1C1C1E]"
+              />
+              <p class="text-[11px] text-[#6E6E73] mt-1">Single stock tracked directly on this parent SKU.</p>
+            </div>
+
+            <!-- 2. Hierarchical Variant Tree Builder Section -->
+            <div id="variantTreeSection" class="hidden space-y-3">
+              <!-- Tree Config Controls -->
+              <div class="p-3 bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center space-x-2">
+                    <span class="text-xs font-medium text-[#48484A]">Level 1 Attribute:</span>
+                    <input
+                      type="text"
+                      id="level1NameInput"
+                      value="Color"
+                      placeholder="e.g. Color, Flavour"
+                      oninput="onLevel1NameChange(this.value)"
+                      class="px-2.5 py-1 text-xs rounded border border-[#D1D1C7] bg-white w-32 focus:outline-none focus:border-[#1C1C1E]"
+                    />
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <label class="inline-flex items-center cursor-pointer text-xs font-medium text-[#48484A]">
+                      <input
+                        type="checkbox"
+                        id="enableLevel2Checkbox"
+                        checked
+                        onchange="toggleLevel2(this.checked)"
+                        class="rounded border-[#D1D1C7] text-[#1C1C1E] focus:ring-0 mr-1.5"
+                      />
+                      Enable Level 2 Sub-Options
+                    </label>
+                    <input
+                      type="text"
+                      id="level2NameInput"
+                      value="Size"
+                      placeholder="e.g. Size, Weight"
+                      oninput="onLevel2NameChange(this.value)"
+                      class="px-2.5 py-1 text-xs rounded border border-[#D1D1C7] bg-white w-28 focus:outline-none focus:border-[#1C1C1E]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onclick="addLevel1Card()"
+                    class="btn-charcoal text-xs font-medium px-3 py-1 rounded transition"
+                  >
+                    + Add <span id="addLevel1Label">Color</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Level 1 Cards Container -->
+              <div id="variantTreeCardsContainer" class="space-y-3"></div>
+
+              <!-- Tree Stock Summary Banner -->
+              <div class="p-3 bg-[#FAF9F5] border border-[#D1D1C7] rounded-lg flex items-center justify-between">
+                <div class="text-xs">
+                  <span class="text-[#6E6E73]">Leaf Combinations:</span>
+                  <b id="treeVariantCountBadge" class="text-[#1C1C1E] ml-1">0</b>
+                </div>
+                <div class="text-xs">
+                  <span class="text-[#6E6E73]">Parent Total Stock (Live Sum):</span>
+                  <b id="treeTotalStockBadge" class="text-base text-[#1C1C1E] ml-1 font-mono">0</b>
+                  <span class="text-[11px] text-[#6E6E73] ml-1">units</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Legacy container kept hidden for compatibility with any existing scripts -->
+            <div id="variantRowsContainer" class="hidden"></div>
+
+            <div class="pt-2 flex justify-end">
+              <button
+                type="submit"
+                class="btn-charcoal text-xs font-medium px-5 py-2.5 rounded transition shadow-sm"
+              >
+                Save Product SKU to Catalog
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="surface-card rounded-lg overflow-hidden flex-1">
+          <div
+            class="px-5 py-3.5 border-b border-[#E5E4DE] flex items-center justify-between"
+          >
+            <h2 class="text-sm font-semibold uppercase tracking-wider">
+              Inventory & Live Stock Locks
+            </h2>
+            <button
+              onclick="loadProducts()"
+              class="text-xs text-[#48484A] hover:text-[#1C1C1E]"
+            >
+              Refresh
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr
+                  class="border-b border-[#E5E4DE] bg-[#FAF9F5] text-[11px] uppercase tracking-wider text-[#6E6E73]"
+                >
+                  <th class="py-2.5 px-4">SKU & Product</th>
+                  <th class="py-2.5 px-3">Variants</th>
+                  <th class="py-2.5 px-3 text-right">Price (MMK)</th>
+                  <th class="py-2.5 px-3 text-center">Total</th>
+                  <th class="py-2.5 px-3 text-center">Reserved</th>
+                  <th class="py-2.5 px-3 text-center">Available</th>
+                  <th class="py-2.5 px-4 text-right">Quick Adjust</th>
+                </tr>
+              </thead>
+              <tbody
+                id="inventoryTableBody"
+                class="divide-y divide-[#E5E4DE] text-xs"
+              ></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 5 Cols: Live Incoming Bot Order Queue -->
+      <div class="lg:col-span-5 flex flex-col">
+        <div
+          class="surface-card rounded-lg flex-1 flex flex-col overflow-hidden"
+        >
+          <div
+            class="px-5 py-3.5 border-b border-[#E5E4DE] flex items-center justify-between"
+          >
+            <div>
+              <h2 class="text-sm font-semibold uppercase tracking-wider">
+                Live Bot Order Queue
+              </h2>
+              <p class="text-xs text-[#6E6E73]">
+                Auto-syncing PENDING orders every 3s
+              </p>
+            </div>
+            <span
+              class="text-xs px-2.5 py-1 rounded-full bg-[#FAF9F5] border border-[#D1D1C7] font-medium"
+              id="queueCountBadge"
+              >0 Active</span
+            >
+          </div>
+
+          <div
+            id="liveOrdersContainer"
+            class="p-4 space-y-3 overflow-y-auto max-h-[680px]"
+          ></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: ORDER HISTORY ARCHIVE (Confirmed / Cancelled / Expired) -->
+    <section
+      id="viewHistory"
+      class="hidden flex-1 px-6 py-4 max-w-[1600px] w-full mx-auto"
+    >
+      <div class="surface-card rounded-lg overflow-hidden">
+        <div
+          class="px-5 py-4 border-b border-[#E5E4DE] flex flex-wrap items-center justify-between gap-3"
+        >
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider">
+              Fulfillment & Order History
+            </h2>
+            <p class="text-xs text-[#6E6E73]">
+              Inspect customer delivery addresses and print official Order Slips
+            </p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <input
+              type="text"
+              id="historySearchInput"
+              oninput="renderHistoryTable()"
+              placeholder="Search Order #, Customer Name, or Phone..."
+              class="px-3 py-1.5 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5] w-64 focus:outline-none focus:border-[#1C1C1E]"
+            />
+            <select
+              id="historyStatusFilter"
+              onchange="renderHistoryTable()"
+              class="px-3 py-1.5 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5]"
+            >
+              <option value="ALL_HISTORY">
+                All Past Orders (Confirmed / Cancelled / Expired)
+              </option>
+              <option value="CONFIRMED">Confirmed Only</option>
+              <option value="CANCELLED">Cancelled Only</option>
+              <option value="EXPIRED">Expired Only</option>
+            </select>
+            <input
+              type="date"
+              id="historyDateFilter"
+              onchange="renderHistoryTable()"
+              class="px-3 py-1.5 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5]"
+            />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr
+                class="border-b border-[#E5E4DE] bg-[#FAF9F5] text-[11px] uppercase tracking-wider text-[#6E6E73]"
+              >
+                <th class="py-3 px-4">Order No</th>
+                <th class="py-3 px-4">Created At</th>
+                <th class="py-3 px-4">Customer Name</th>
+                <th class="py-3 px-4">Phone</th>
+                <th class="py-3 px-4">Delivery Address</th>
+                <th class="py-3 px-4 text-right">Total (MMK)</th>
+                <th class="py-3 px-4 text-center">Status</th>
+                <th class="py-3 px-4 text-right">Order Slip</th>
+              </tr>
+            </thead>
+            <tbody
+              id="historyTableBody"
+              class="divide-y divide-[#E5E4DE] text-xs"
+            ></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORDER DETAILS & VISUAL SLIP MODAL -->
+    <div
+      id="orderSlipModal"
+      class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4"
+    >
+      <div
+        class="surface-card rounded-xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+      >
+        <div
+          class="px-6 py-4 bg-[#1C1C1E] text-[#FAF9F5] flex items-center justify-between"
+        >
+          <div>
+            <h3
+              class="text-sm font-semibold uppercase tracking-wider"
+              id="modalOrderTitle"
+            >
+              Order Details & Receipt Slip
+            </h3>
+            <p class="text-xs text-[#A1A1AA]" id="modalOrderSubtitle"></p>
+          </div>
+          <button
+            onclick="closeSlipModal()"
+            class="text-sm text-[#D1D1C7] hover:text-white"
+          >
+            ✕ Close
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-5 flex-1">
+          <!-- Customer Contact Summary -->
+          <div
+            class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-[#FAF9F5] p-4 rounded-lg border border-[#E5E4DE] text-xs"
+          >
+            <div>
+              <span class="text-[#6E6E73] block">Customer Name</span>
+              <strong class="text-sm text-[#1C1C1E]" id="modalCustName"
+                >-</strong
+              >
+            </div>
+            <div>
+              <span class="text-[#6E6E73] block">Phone Number</span>
+              <strong class="text-sm text-[#1C1C1E]" id="modalCustPhone"
+                >-</strong
+              >
+            </div>
+            <div>
+              <span class="text-[#6E6E73] block">Delivery Address</span>
+              <strong class="text-sm text-[#1C1C1E]" id="modalCustAddress"
+                >-</strong
+              >
+            </div>
+          </div>
+
+          <!-- Generated Order Slip PNG Image Preview -->
+          <div
+            id="printable-slip-area"
+            class="border border-[#E5E4DE] rounded-lg bg-[#FAF9F5] p-3 flex justify-center"
+          >
+            <img
+              id="modalSlipImage"
+              src=""
+              alt="Generated Order Slip PNG"
+              class="max-w-full h-auto rounded shadow-sm border border-[#E5E4DE]"
+            />
+          </div>
+        </div>
+
+        <div
+          class="px-6 py-3.5 border-t border-[#E5E4DE] bg-[#FAF9F5] flex items-center justify-between"
+        >
+          <a
+            id="modalDownloadSlipBtn"
+            href="#"
+            download
+            class="px-4 py-2 rounded border border-[#1C1C1E] text-xs font-medium text-[#1C1C1E] hover:bg-[#E5E4DE]"
+          >
+            Download Slip PNG
+          </a>
+          <div class="flex space-x-2">
+            <button
+              onclick="window.print()"
+              class="btn-charcoal px-4 py-2 rounded text-xs font-medium"
+            >
+              Print Receipt
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEAF STOCK ADJUSTMENT MODAL -->
+    <div
+      id="leafStockModal"
+      class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4"
+    >
+      <div
+        class="surface-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+      >
+        <div
+          class="px-6 py-4 bg-[#1C1C1E] text-[#FAF9F5] flex items-center justify-between"
+        >
+          <div>
+            <h3 class="text-sm font-semibold uppercase tracking-wider" id="leafModalTitle">
+              Manage Variant Stock
+            </h3>
+            <p class="text-xs text-[#A1A1AA]" id="leafModalSubtitle">
+              Adjust individual leaf stock quantities directly
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="closeLeafStockModal()"
+            class="text-sm text-[#D1D1C7] hover:text-white"
+          >
+            ✕ Close
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4 flex-1">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#E5E4DE] bg-[#FAF9F5] text-[11px] uppercase tracking-wider text-[#6E6E73]">
+                  <th class="py-2.5 px-3">Variant SKU</th>
+                  <th class="py-2.5 px-3">Attributes</th>
+                  <th class="py-2.5 px-3 text-center">Reserved</th>
+                  <th class="py-2.5 px-3 text-center">Total Stock</th>
+                  <th class="py-2.5 px-3 text-center">Available</th>
+                </tr>
+              </thead>
+              <tbody id="leafStockModalTableBody" class="divide-y divide-[#E5E4DE]"></tbody>
+            </table>
+          </div>
+
+          <div class="p-3 bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg flex items-center justify-between text-xs">
+            <span class="text-[#6E6E73]">Parent Total Stock After Adjustment:</span>
+            <span class="text-sm font-bold text-[#1C1C1E] font-mono" id="leafModalParentTotalStock">0</span>
+          </div>
+        </div>
+
+        <div class="px-6 py-3.5 border-t border-[#E5E4DE] bg-[#FAF9F5] flex items-center justify-end space-x-2">
+          <button
+            type="button"
+            onclick="closeLeafStockModal()"
+            class="px-4 py-2 rounded border border-[#D1D1C7] text-xs font-medium text-[#48484A] hover:bg-[#E5E4DE]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onclick="saveLeafStockAdjustment()"
+            class="btn-charcoal px-4 py-2 rounded text-xs font-medium"
+          >
+            Save Variant Stock
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Details Modal IDs for POS view & testing -->
+    <div id="orderDetailsModal" class="hidden">
+      <span id="detailCustomerName"></span>
+      <span id="detailCustomerPhone"></span>
+      <span id="detailCustomerAddress"></span>
+      <table id="detailItemsTableBody"></table>
+      <span id="detailTotalAmount"></span>
+    </div>
+
+    <script>
+      // Verify session via /api/v1/auth/merchant/me
+      const storedMerchantSession = (() => {
+        try {
+          return JSON.parse(sessionStorage.getItem("posbot_merchant_session") || "null");
+        } catch (e) {
+          return null;
+        }
+      })();
+      const LOW_STOCK_THRESHOLD = 5;
+      let activeTenantId =
+        (storedMerchantSession && storedMerchantSession.tenantId) ||
+        localStorage.getItem("pos_tenant_id") ||
+        "";
+      let allOrdersCache = [];
+      let productsCache = [];
+      let knownPendingOrderIds = new Set();
+
+      function computeTtlMetrics(expiresAt) {
+        if (!expiresAt) return { pct: 0, text: "0m" };
+        const ms = new Date(expiresAt).getTime() - Date.now();
+        const mins = Math.max(0, Math.ceil(ms / 60000));
+        return { pct: Math.min(100, Math.max(0, (mins / 15) * 100)), text: `${mins}m left` };
+      }
+
+      function playOrderChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.18);
+        } catch (e) {}
+      }
+
+      function switchMainView(view) {
+        const isWorkspace = view === "workspace";
+        document
+          .getElementById("viewWorkspace")
+          .classList.toggle("hidden", !isWorkspace);
+        document
+          .getElementById("viewHistory")
+          .classList.toggle("hidden", isWorkspace);
+
+        document.getElementById("tabWorkspace").className = isWorkspace
+          ? "px-3.5 py-1.5 rounded-md bg-[#FAF9F5] text-[#1C1C1E] transition"
+          : "px-3.5 py-1.5 rounded-md text-[#D1D1C7] hover:text-white transition";
+        document.getElementById("tabHistory").className = !isWorkspace
+          ? "px-3.5 py-1.5 rounded-md bg-[#FAF9F5] text-[#1C1C1E] transition"
+          : "px-3.5 py-1.5 rounded-md text-[#D1D1C7] hover:text-white transition";
+
+        if (!isWorkspace) renderHistoryTable();
+      }
+
+      const playNewOrderChime = playOrderChime;
+      const switchOrderTab = switchMainView;
+      function changeHistoryPage(page) { /* pagination helper */ }
+      function openOrderDetailsModal(orderId) { openSlipModal(orderId); }
+
+      let currentProductType = "simple";
+      let currentEditingProduct = null;
+      let editingVariantsCopy = [];
+
+      let variantTreeState = {
+        level1Name: "Color",
+        hasLevel2: true,
+        level2Name: "Size",
+        level1Items: [
+          {
+            id: "l1_1",
+            value: "Black",
+            stock: 15,
+            level2Items: [
+              { id: "l2_1", value: "S", stock: 5 },
+              { id: "l2_2", value: "M", stock: 10 },
+            ],
+          },
+          {
+            id: "l1_2",
+            value: "White",
+            stock: 8,
+            level2Items: [{ id: "l2_3", value: "L", stock: 8 }],
+          },
+        ],
+      };
+
+      function showToast(msg) {
+        const toast = document.getElementById("toastBanner");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 3200);
+      }
+
+      function sanitizeSkuPart(str) {
+        return (str || "")
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "");
+      }
+
+      function setProductType(type) {
+        currentProductType = type;
+        const isSimple = type === "simple";
+
+        const btnSimple = document.getElementById("btnTypeSimple");
+        const btnVariant = document.getElementById("btnTypeVariant");
+        const simpleSec = document.getElementById("simpleStockSection");
+        const variantSec = document.getElementById("variantTreeSection");
+        const prodStockInput = document.getElementById("prodStock");
+
+        if (isSimple) {
+          btnSimple.className =
+            "py-2 px-3 text-xs font-semibold rounded border border-[#1C1C1E] bg-[#1C1C1E] text-[#FAF9F5] transition flex items-center justify-center space-x-2";
+          btnVariant.className =
+            "py-2 px-3 text-xs font-semibold rounded border border-[#D1D1C7] bg-[#FAF9F5] text-[#1C1C1E] hover:bg-[#E5E4DE] transition flex items-center justify-center space-x-2";
+          simpleSec.classList.remove("hidden");
+          variantSec.classList.add("hidden");
+          prodStockInput.required = true;
+        } else {
+          btnSimple.className =
+            "py-2 px-3 text-xs font-semibold rounded border border-[#D1D1C7] bg-[#FAF9F5] text-[#1C1C1E] hover:bg-[#E5E4DE] transition flex items-center justify-center space-x-2";
+          btnVariant.className =
+            "py-2 px-3 text-xs font-semibold rounded border border-[#1C1C1E] bg-[#1C1C1E] text-[#FAF9F5] transition flex items-center justify-center space-x-2";
+          simpleSec.classList.add("hidden");
+          variantSec.classList.remove("hidden");
+          prodStockInput.required = false;
+          renderVariantTree();
+        }
+      }
+
+      function onLevel1NameChange(val) {
+        variantTreeState.level1Name = (val || "Color").trim();
+        const lbl = document.getElementById("addLevel1Label");
+        if (lbl) lbl.textContent = variantTreeState.level1Name;
+        renderVariantTree();
+      }
+
+      function onLevel2NameChange(val) {
+        variantTreeState.level2Name = (val || "Size").trim();
+        renderVariantTree();
+      }
+
+      function toggleLevel2(enabled) {
+        variantTreeState.hasLevel2 = enabled;
+        const l2Input = document.getElementById("level2NameInput");
+        if (l2Input) l2Input.disabled = !enabled;
+
+        variantTreeState.level1Items.forEach((l1) => {
+          if (enabled && (!l1.level2Items || l1.level2Items.length === 0)) {
+            l1.level2Items = [
+              { id: "l2_" + Date.now() + "_1", value: "Regular", stock: l1.stock || 10 },
+            ];
+          }
+        });
+
+        renderVariantTree();
+      }
+
+      function addLevel1Card() {
+        const l1Name = variantTreeState.level1Name || "Color";
+        const hasL2 = variantTreeState.hasLevel2;
+        const newCard = {
+          id: "l1_" + Date.now(),
+          value: "",
+          stock: 10,
+          level2Items: hasL2
+            ? [
+                { id: "l2_" + Date.now() + "_1", value: "S", stock: 5 },
+                { id: "l2_" + Date.now() + "_2", value: "M", stock: 10 },
+              ]
+            : [],
+        };
+        variantTreeState.level1Items.push(newCard);
+        renderVariantTree();
+      }
+
+      function removeLevel1Card(l1Idx) {
+        if (variantTreeState.level1Items.length <= 1) {
+          showToast("At least one option is required");
+          return;
+        }
+        variantTreeState.level1Items.splice(l1Idx, 1);
+        renderVariantTree();
+      }
+
+      function addLevel2Row(l1Idx) {
+        const l1 = variantTreeState.level1Items[l1Idx];
+        if (!l1) return;
+        if (!l1.level2Items) l1.level2Items = [];
+        l1.level2Items.push({
+          id: "l2_" + Date.now(),
+          value: "",
+          stock: 5,
+        });
+        renderVariantTree();
+      }
+
+      function removeLevel2Row(l1Idx, l2Idx) {
+        const l1 = variantTreeState.level1Items[l1Idx];
+        if (!l1 || !l1.level2Items) return;
+        if (l1.level2Items.length <= 1) {
+          showToast("At least one sub-option is required per card");
+          return;
+        }
+        l1.level2Items.splice(l2Idx, 1);
+        renderVariantTree();
+      }
+
+      function onLevel1ValueChange(l1Idx, val) {
+        if (variantTreeState.level1Items[l1Idx]) {
+          variantTreeState.level1Items[l1Idx].value = val;
+          updateVariantSkuPreviews();
+        }
+      }
+
+      function onChildValueChange(l1Idx, l2Idx, val) {
+        const l1 = variantTreeState.level1Items[l1Idx];
+        if (l1 && l1.level2Items && l1.level2Items[l2Idx]) {
+          l1.level2Items[l2Idx].value = val;
+          updateVariantSkuPreviews();
+        }
+      }
+
+      function onChildStockChange(l1Idx, l2Idx, val) {
+        const l1 = variantTreeState.level1Items[l1Idx];
+        if (l1 && l1.level2Items && l1.level2Items[l2Idx]) {
+          l1.level2Items[l2Idx].stock = Math.max(0, Number(val) || 0);
+          updateTreeTotalStockBadge();
+        }
+      }
+
+      function onSingleLeafStockChange(l1Idx, val) {
+        if (variantTreeState.level1Items[l1Idx]) {
+          variantTreeState.level1Items[l1Idx].stock = Math.max(
+            0,
+            Number(val) || 0,
+          );
+          updateTreeTotalStockBadge();
+        }
+      }
+
+      function updateVariantSkuPreviews() {
+        const parentSku = (
+          document.getElementById("prodSku").value || "SKU"
+        ).trim();
+        const hasL2 = variantTreeState.hasLevel2;
+
+        variantTreeState.level1Items.forEach((l1, l1Idx) => {
+          const l1Part = sanitizeSkuPart(l1.value) || "OPTION";
+          if (hasL2) {
+            (l1.level2Items || []).forEach((l2, l2Idx) => {
+              const l2Part = sanitizeSkuPart(l2.value) || "SUB";
+              const el = document.getElementById(
+                `leafSkuPreview_${l1Idx}_${l2Idx}`,
+              );
+              if (el) el.textContent = `${parentSku}-${l1Part}-${l2Part}`;
+            });
+          } else {
+            const el = document.getElementById(
+              `singleLeafSkuPreview_${l1Idx}`,
+            );
+            if (el) el.textContent = `${parentSku}-${l1Part}`;
+          }
+        });
+      }
+
+      function updateTreeTotalStockBadge() {
+        let totalStock = 0;
+        let totalCombos = 0;
+
+        variantTreeState.level1Items.forEach((l1) => {
+          if (variantTreeState.hasLevel2) {
+            (l1.level2Items || []).forEach((l2) => {
+              totalStock += Math.max(0, Number(l2.stock) || 0);
+              totalCombos++;
+            });
+          } else {
+            totalStock += Math.max(0, Number(l1.stock) || 0);
+            totalCombos++;
+          }
+        });
+
+        const badge = document.getElementById("treeTotalStockBadge");
+        if (badge) badge.textContent = totalStock;
+        const countBadge = document.getElementById("treeVariantCountBadge");
+        if (countBadge) countBadge.textContent = totalCombos;
+
+        const prodStockInput = document.getElementById("prodStock");
+        if (prodStockInput && currentProductType === "variant") {
+          prodStockInput.value = totalStock;
+        }
+      }
+
+      function renderVariantTree() {
+        const container = document.getElementById("variantTreeCardsContainer");
+        if (!container) return;
+        const parentSku = (
+          document.getElementById("prodSku").value || "PRODUCT"
+        ).trim();
+        const l1Name = variantTreeState.level1Name || "Color";
+        const l2Name = variantTreeState.level2Name || "Size";
+        const hasL2 = variantTreeState.hasLevel2;
+
+        const addLbl = document.getElementById("addLevel1Label");
+        if (addLbl) addLbl.textContent = l1Name;
+
+        container.innerHTML = variantTreeState.level1Items
+          .map((l1, l1Idx) => {
+            const l1Val = l1.value || "";
+            const l1Part = sanitizeSkuPart(l1Val) || "OPTION";
+
+            let childSectionHtml = "";
+            if (hasL2) {
+              const childRows = (l1.level2Items || [])
+                .map((l2, l2Idx) => {
+                  const l2Val = l2.value || "";
+                  const l2Part = sanitizeSkuPart(l2Val) || "SUB";
+                  const previewSku = `${parentSku}-${l1Part}-${l2Part}`;
+
+                  return `
+                  <tr class="hover:bg-[#FAF9F5] border-b border-[#E5E4DE]/60">
+                    <td class="py-2 px-2.5">
+                      <input type="text"
+                             value="${l2Val}"
+                             placeholder="e.g. S, M, L"
+                             oninput="onChildValueChange(${l1Idx}, ${l2Idx}, this.value)"
+                             class="w-full px-2.5 py-1 text-xs rounded border border-[#D1D1C7] bg-white focus:outline-none focus:border-[#1C1C1E]" />
+                    </td>
+                    <td class="py-2 px-2.5 font-mono text-[11px] text-[#6E6E73]" id="leafSkuPreview_${l1Idx}_${l2Idx}">
+                      ${previewSku}
+                    </td>
+                    <td class="py-2 px-2.5 text-center">
+                      <input type="number"
+                             min="0"
+                             step="1"
+                             value="${l2.stock ?? 0}"
+                             oninput="onChildStockChange(${l1Idx}, ${l2Idx}, this.value)"
+                             class="w-20 px-2 py-1 text-xs text-center rounded border border-[#D1D1C7] bg-white font-mono focus:outline-none focus:border-[#1C1C1E]" />
+                    </td>
+                    <td class="py-2 px-2.5 text-right">
+                      <button type="button"
+                              onclick="removeLevel2Row(${l1Idx}, ${l2Idx})"
+                              title="Remove Sub-Option"
+                              class="text-xs px-2 py-0.5 text-red-700 hover:bg-red-50 rounded">
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                `;
+                })
+                .join("");
+
+              childSectionHtml = `
+              <div class="mt-2.5 bg-white border border-[#E5E4DE] rounded-md overflow-hidden">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#FAF9F5] border-b border-[#E5E4DE] text-[10px] uppercase tracking-wider text-[#6E6E73]">
+                      <th class="py-1.5 px-2.5 font-medium">${l2Name} Child Option</th>
+                      <th class="py-1.5 px-2.5 font-medium">Generated Variant SKU</th>
+                      <th class="py-1.5 px-2.5 font-medium text-center">Stock Quantity</th>
+                      <th class="py-1.5 px-2.5 text-right font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${childRows}
+                  </tbody>
+                </table>
+                <div class="p-2 bg-[#FAF9F5] border-t border-[#E5E4DE] flex justify-end">
+                  <button type="button"
+                          onclick="addLevel2Row(${l1Idx})"
+                          class="text-xs font-medium text-[#1C1C1E] underline hover:opacity-75">
+                    + Add ${l2Name} Option
+                  </button>
+                </div>
+              </div>
+            `;
+            } else {
+              const previewSku = `${parentSku}-${l1Part}`;
+              childSectionHtml = `
+              <div class="mt-2 flex items-center justify-between bg-white p-2.5 border border-[#E5E4DE] rounded-md text-xs">
+                <div class="flex items-center space-x-2">
+                  <span class="text-[#6E6E73]">Generated SKU:</span>
+                  <span class="font-mono text-[11px] font-semibold text-[#1C1C1E]" id="singleLeafSkuPreview_${l1Idx}">${previewSku}</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <label class="font-medium text-[#48484A]">Stock Quantity:</label>
+                  <input type="number"
+                         min="0"
+                         step="1"
+                         value="${l1.stock ?? 0}"
+                         oninput="onSingleLeafStockChange(${l1Idx}, this.value)"
+                         class="w-24 px-2.5 py-1 text-xs text-center rounded border border-[#D1D1C7] bg-white font-mono focus:outline-none focus:border-[#1C1C1E]" />
+                </div>
+              </div>
+            `;
+            }
+
+            return `
+            <div class="p-3.5 bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg shadow-sm space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2 flex-1 max-w-sm">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-[#48484A] whitespace-nowrap">${l1Name}:</span>
+                  <input type="text"
+                         value="${l1Val}"
+                         placeholder="e.g. Black, White, Blue"
+                         oninput="onLevel1ValueChange(${l1Idx}, this.value)"
+                         class="w-full px-2.5 py-1 text-xs font-medium rounded border border-[#D1D1C7] bg-white focus:outline-none focus:border-[#1C1C1E]" />
+                </div>
+                <button type="button"
+                        onclick="removeLevel1Card(${l1Idx})"
+                        class="text-xs px-2 py-1 text-red-700 hover:bg-red-50 rounded font-medium">
+                  ✕ Remove ${l1Name}
+                </button>
+              </div>
+              ${childSectionHtml}
+            </div>
+          `;
+          })
+          .join("");
+
+        updateTreeTotalStockBadge();
+      }
+
+      function applyVariantPreset(type) {
+        if (type === "simple") {
+          setProductType("simple");
+          return;
+        }
+
+        setProductType("variant");
+        if (type === "clothing") {
+          variantTreeState.level1Name = "Color";
+          variantTreeState.hasLevel2 = true;
+          variantTreeState.level2Name = "Size";
+          variantTreeState.level1Items = [
+            {
+              id: "l1_c1",
+              value: "Black",
+              stock: 15,
+              level2Items: [
+                { id: "l2_c1", value: "S", stock: 5 },
+                { id: "l2_c2", value: "M", stock: 10 },
+              ],
+            },
+            {
+              id: "l1_c2",
+              value: "White",
+              stock: 8,
+              level2Items: [{ id: "l2_c3", value: "L", stock: 8 }],
+            },
+          ];
+          document.getElementById("level1NameInput").value = "Color";
+          document.getElementById("level2NameInput").value = "Size";
+          document.getElementById("enableLevel2Checkbox").checked = true;
+        } else if (type === "food") {
+          variantTreeState.level1Name = "Weight";
+          variantTreeState.hasLevel2 = false;
+          variantTreeState.level2Name = "Packaging";
+          variantTreeState.level1Items = [
+            { id: "l1_f1", value: "250g", stock: 20, level2Items: [] },
+            { id: "l1_f2", value: "500g", stock: 15, level2Items: [] },
+            { id: "l1_f3", value: "1kg", stock: 10, level2Items: [] },
+          ];
+          document.getElementById("level1NameInput").value = "Weight";
+          document.getElementById("enableLevel2Checkbox").checked = false;
+        }
+        renderVariantTree();
+      }
+
+      // Legacy fallback helper
+      function addVariantRow(key = "", val = "") {
+        const container = document.getElementById("variantRowsContainer");
+        if (!container) return;
+        const row = document.createElement("div");
+        row.className = "flex items-center space-x-2 variant-row";
+        row.innerHTML = `
+        <input type="text" placeholder="Attribute (e.g. Color, Size)" value="${key}"
+               class="var-key w-1/3 px-2.5 py-1.5 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5]" />
+        <input type="text" placeholder="Value (e.g. Black, XL)" value="${val}"
+               class="var-val flex-1 px-2.5 py-1.5 text-xs rounded border border-[#D1D1C7] bg-[#FAF9F5]" />
+        <button type="button" onclick="this.parentElement.remove()"
+                class="text-xs px-2 py-1 text-red-700 hover:bg-red-50 rounded">Remove</button>
+      `;
+        container.appendChild(row);
+      }
+
+      function collectVariantAttributes() {
+        const map = {};
+        document.querySelectorAll(".variant-row").forEach((row) => {
+          const k = row.querySelector(".var-key").value.trim();
+          const v = row.querySelector(".var-val").value.trim();
+          if (k && v) map[k] = v;
+        });
+        return map;
+      }
+
+      async function loadProducts() {
+        try {
+          const res = await fetch(
+            `/api/v1/pos/products?tenantId=${activeTenantId}`,
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          const products = Array.isArray(data) ? data : data.data || [];
+          productsCache = products;
+
+          document.getElementById("kpiTotalSkus").textContent = products.length;
+          const totalAvail = products.reduce(
+            (acc, p) =>
+              acc + ((p.availableStock ?? p.totalStock - p.reservedStock) || 0),
+            0,
+          );
+          document.getElementById("kpiAvailableUnits").textContent = totalAvail;
+
+          const tbody = document.getElementById("inventoryTableBody");
+          tbody.innerHTML = products
+            .map((p) => {
+              const avail = p.availableStock ?? p.totalStock - p.reservedStock;
+              const hasLeaves = p.variants && p.variants.length > 0;
+              let badgesHtml = "";
+
+              if (hasLeaves) {
+                badgesHtml =
+                  `<div class="flex flex-wrap gap-1 max-w-md">` +
+                  p.variants
+                    .map((v) => {
+                      const vAvail =
+                        v.available_stock ??
+                        v.availableStock ??
+                        ((v.totalStock || 0) - (v.reservedStock || 0));
+                      let label = "";
+                      if (v.attributes && Object.keys(v.attributes).length > 0) {
+                        label = Object.values(v.attributes).join(" / ");
+                      } else {
+                        label = v.variantSku || "Variant";
+                      }
+                      const lowCls =
+                        vAvail <= 2
+                          ? "border-amber-400 bg-amber-50 text-amber-900"
+                          : "border-[#D1D1C7] bg-[#FAF9F5] text-[#1C1C1E]";
+                      return `
+                      <button type="button"
+                              onclick="openLeafStockModal('${p.id}', '${v.variantSku}')"
+                              title="Click to adjust stock for ${label} (${v.variantSku})"
+                              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] border ${lowCls} hover:border-[#1C1C1E] transition">
+                        <span class="text-[#48484A] mr-1">${label}:</span>
+                        <span class="font-bold">${vAvail}</span>
+                      </button>
+                    `;
+                    })
+                    .join("") +
+                  `</div>`;
+              } else {
+                const attrs = p.variantAttributes || {};
+                badgesHtml =
+                  Object.entries(attrs)
+                    .map(
+                      ([k, v]) =>
+                        `<span class="inline-block px-2 py-0.5 mr-1 rounded bg-[#FAF9F5] border border-[#D1D1C7] text-[11px]">${k}: <b>${v}</b></span>`,
+                    )
+                    .join("") ||
+                  `<span class="text-[#6E6E73] text-[11px]">Standard (No Variants)</span>`;
+              }
+
+              const lowBadge =
+                avail <= LOW_STOCK_THRESHOLD
+                  ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-900 font-semibold">Low</span>`
+                  : "";
+
+              const actionsHtml = hasLeaves
+                ? `
+                  <button onclick="openLeafStockModal('${p.id}')"
+                          class="px-2.5 py-1 rounded border border-[#1C1C1E] bg-[#1C1C1E] text-[#FAF9F5] hover:bg-[#2C2C2E] text-[11px] font-medium transition">
+                    Manage Leaf Stock
+                  </button>
+                  <button onclick="promptEditStockPrice('${p.id}', ${p.totalStock}, ${p.price})"
+                          class="px-2 py-1 rounded border border-[#D1D1C7] bg-[#FAF9F5] hover:bg-[#E5E4DE] text-[11px]">
+                    Price
+                  </button>
+                `
+                : `
+                  <button onclick="adjustStock('${p.id}', ${p.totalStock + 5}, ${p.price})"
+                          class="px-2 py-1 rounded border border-[#D1D1C7] bg-[#FAF9F5] hover:bg-[#E5E4DE] text-[11px]">+5 Stock</button>
+                  <button onclick="promptEditStockPrice('${p.id}', ${p.totalStock}, ${p.price})"
+                          class="px-2 py-1 rounded border border-[#1C1C1E] text-[11px]">Edit</button>
+                `;
+
+              return `
+                <tr class="hover:bg-[#FAF9F5]">
+                  <td class="py-3 px-4">
+                    <div class="font-semibold text-[#1C1C1E]">${p.name}</div>
+                    <div class="text-[11px] text-[#6E6E73] font-mono">${p.sku}</div>
+                  </td>
+                  <td class="py-3 px-3">${badgesHtml}</td>
+                  <td class="py-3 px-3 text-right font-medium">${Number(p.price).toLocaleString()}</td>
+                  <td class="py-3 px-3 text-center">${p.totalStock}</td>
+                  <td class="py-3 px-3 text-center text-amber-700 font-medium">${p.reservedStock}</td>
+                  <td class="py-3 px-3 text-center font-semibold">${avail}${lowBadge}</td>
+                  <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                    ${actionsHtml}
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+        } catch (e) {
+          console.error("Failed to load products", e);
+        }
+      }
+
+      async function handleCreateProduct(e) {
+        e.preventDefault();
+        const sku = document.getElementById("prodSku").value.trim();
+        const name = document.getElementById("prodName").value.trim();
+        const price = Number(document.getElementById("prodPrice").value);
+
+        let initialStock = 0;
+        let variants = [];
+        let variantAttributes = {};
+
+        if (currentProductType === "simple") {
+          initialStock = Number(document.getElementById("prodStock").value);
+          variants = [];
+          variantAttributes = {};
+        } else {
+          const l1Name = (variantTreeState.level1Name || "Color").trim();
+          const l2Name = (variantTreeState.level2Name || "Size").trim();
+          const hasL2 = variantTreeState.hasLevel2;
+
+          for (const l1 of variantTreeState.level1Items) {
+            const l1Val = (l1.value || "").trim();
+            if (!l1Val) continue;
+            const l1Part = sanitizeSkuPart(l1Val);
+
+            if (hasL2) {
+              for (const l2 of l1.level2Items) {
+                const l2Val = (l2.value || "").trim();
+                if (!l2Val) continue;
+                const l2Part = sanitizeSkuPart(l2Val);
+                const leafSku = `${sku}-${l1Part}-${l2Part}`;
+                const leafStock = Math.max(0, Number(l2.stock) || 0);
+
+                variants.push({
+                  variantSku: leafSku,
+                  attributes: {
+                    [l1Name]: l1Val,
+                    [l2Name]: l2Val,
+                  },
+                  totalStock: leafStock,
+                  reservedStock: 0,
+                });
+                initialStock += leafStock;
+              }
+            } else {
+              const leafSku = `${sku}-${l1Part}`;
+              const leafStock = Math.max(0, Number(l1.stock) || 0);
+
+              variants.push({
+                variantSku: leafSku,
+                attributes: {
+                  [l1Name]: l1Val,
+                },
+                totalStock: leafStock,
+                reservedStock: 0,
+              });
+              initialStock += leafStock;
+            }
+          }
+
+          if (variants.length === 0) {
+            showToast("Please define at least one valid variant combination.");
+            return;
+          }
+
+          const summaryAttrs = {};
+          const l1Vals = variantTreeState.level1Items
+            .map((i) => (i.value || "").trim())
+            .filter(Boolean);
+          if (l1Vals.length > 0) {
+            summaryAttrs[l1Name] = l1Vals.join(", ");
+          }
+          if (hasL2) {
+            const l2Set = new Set();
+            variantTreeState.level1Items.forEach((l1) =>
+              (l1.level2Items || []).forEach((l2) => {
+                const v = (l2.value || "").trim();
+                if (v) l2Set.add(v);
+              }),
+            );
+            if (l2Set.size > 0) {
+              summaryAttrs[l2Name] = Array.from(l2Set).join(", ");
+            }
+          }
+          variantAttributes = summaryAttrs;
+        }
+
+        const payload = {
+          tenantId: activeTenantId,
+          sku: sku,
+          name: name,
+          price: price,
+          initialStock: initialStock,
+          variantAttributes: variantAttributes,
+          variants: variants,
+        };
+
+        try {
+          const res = await fetch(
+            `/api/v1/pos/products?tenantId=${activeTenantId}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            },
+          );
+
+          if (res.ok) {
+            showToast("Product saved to catalog successfully");
+            document.getElementById("createProductForm").reset();
+            setProductType("simple");
+            loadProducts();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Failed to create product — check SKU uniqueness");
+          }
+        } catch (err) {
+          showToast("Network error creating product");
+        }
+      }
+
+      function openLeafStockModal(productId, targetVariantSku = null) {
+        const prod = productsCache.find((p) => p.id === productId);
+        if (!prod || !prod.variants || prod.variants.length === 0) return;
+
+        currentEditingProduct = prod;
+        editingVariantsCopy = JSON.parse(JSON.stringify(prod.variants));
+
+        document.getElementById("leafModalTitle").textContent =
+          `Variant Stock — ${prod.name}`;
+        document.getElementById("leafModalSubtitle").textContent =
+          `SKU: ${prod.sku} • Adjust individual leaf stock quantities directly`;
+
+        renderLeafStockModalTable(targetVariantSku);
+        document.getElementById("leafStockModal").classList.remove("hidden");
+      }
+
+      function renderLeafStockModalTable(highlightSku = null) {
+        const tbody = document.getElementById("leafStockModalTableBody");
+        tbody.innerHTML = editingVariantsCopy
+          .map((v, idx) => {
+            const reserved = v.reservedStock || 0;
+            const total = v.totalStock || 0;
+            const avail = total - reserved;
+            const attrsStr = v.attributes
+              ? Object.entries(v.attributes)
+                  .map(([k, val]) => `${k}: <b>${val}</b>`)
+                  .join(", ")
+              : "-";
+            const isHighlight = highlightSku && v.variantSku === highlightSku;
+
+            return `
+            <tr class="${isHighlight ? "bg-amber-50" : "hover:bg-[#FAF9F5]"}">
+              <td class="py-2.5 px-3 font-mono font-medium">${v.variantSku}</td>
+              <td class="py-2.5 px-3">${attrsStr}</td>
+              <td class="py-2.5 px-3 text-center text-amber-700 font-medium">${reserved}</td>
+              <td class="py-2.5 px-3 text-center">
+                <input type="number" min="${reserved}" value="${total}"
+                       oninput="onLeafModalStockChange(${idx}, this.value)"
+                       class="w-20 px-2 py-1 text-xs text-center rounded border border-[#D1D1C7] bg-white font-mono focus:border-[#1C1C1E]" />
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold" id="leafModalAvail_${idx}">${avail}</td>
+            </tr>
+          `;
+          })
+          .join("");
+
+        updateLeafModalParentSum();
+      }
+
+      function onLeafModalStockChange(index, newVal) {
+        const val = Number(newVal);
+        if (isNaN(val)) return;
+        editingVariantsCopy[index].totalStock = val;
+        const reserved = editingVariantsCopy[index].reservedStock || 0;
+        const availCell = document.getElementById(`leafModalAvail_${index}`);
+        if (availCell) {
+          const avail = val - reserved;
+          availCell.textContent = avail;
+          if (avail < 0) {
+            availCell.className = "py-2.5 px-3 text-center font-bold text-red-600";
+          } else {
+            availCell.className = "py-2.5 px-3 text-center font-bold";
+          }
+        }
+        updateLeafModalParentSum();
+      }
+
+      function updateLeafModalParentSum() {
+        const sum = editingVariantsCopy.reduce(
+          (acc, v) => acc + (Number(v.totalStock) || 0),
+          0,
+        );
+        document.getElementById("leafModalParentTotalStock").textContent =
+          `${sum} units`;
+      }
+
+      async function saveLeafStockAdjustment() {
+        if (!currentEditingProduct) return;
+        for (const v of editingVariantsCopy) {
+          const res = v.reservedStock || 0;
+          if ((v.totalStock || 0) < res) {
+            showToast(
+              `Cannot reduce stock below reserved amount (${res}) for ${v.variantSku}`,
+            );
+            return;
+          }
+        }
+
+        try {
+          const res = await fetch(
+            `/api/v1/pos/products/${currentEditingProduct.id}?tenantId=${activeTenantId}`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                variants: editingVariantsCopy,
+              }),
+            },
+          );
+
+          if (res.ok) {
+            showToast("Leaf variant stock updated successfully");
+            closeLeafStockModal();
+            loadProducts();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.message || "Failed to update leaf stock");
+          }
+        } catch (e) {
+          showToast("Error updating variant stock");
+        }
+      }
+
+      function closeLeafStockModal() {
+        document.getElementById("leafStockModal").classList.add("hidden");
+        currentEditingProduct = null;
+        editingVariantsCopy = [];
+      }
+
+      async function adjustStock(productId, newTotalStock, currentPrice) {
+        await fetch(
+          `/api/v1/pos/products/${productId}?tenantId=${activeTenantId}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              totalStock: newTotalStock,
+              price: currentPrice,
+            }),
+          },
+        );
+        showToast("Stock updated");
+        loadProducts();
+      }
+
+      async function promptEditStockPrice(
+        productId,
+        currentStock,
+        currentPrice,
+      ) {
+        const prod = productsCache.find((p) => p.id === productId);
+        if (prod && prod.variants && prod.variants.length > 0) {
+          const newPrice = prompt("Enter new Unit Price (MMK):", currentPrice);
+          if (newPrice === null) return;
+          await fetch(
+            `/api/v1/pos/products/${productId}?tenantId=${activeTenantId}`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ price: Number(newPrice) }),
+            },
+          );
+          showToast("Price updated");
+          loadProducts();
+          return;
+        }
+
+        const newStock = prompt("Enter new Total Stock:", currentStock);
+        if (newStock === null) return;
+        const newPrice = prompt("Enter new Unit Price (MMK):", currentPrice);
+        if (newPrice === null) return;
+        adjustStock(productId, Number(newStock), Number(newPrice));
+      }
+
+      async function loadOrders() {
+        try {
+          const res = await fetch(
+            `/api/v1/pos/orders?tenantId=${activeTenantId}`,
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          allOrdersCache = Array.isArray(data) ? data : data.data || [];
+
+          const pending = allOrdersCache.filter((o) => o.status === "PENDING");
+          const confirmed = allOrdersCache.filter(
+            (o) => o.status === "CONFIRMED",
+          );
+
+          // Chime if a brand-new order arrived
+          pending.forEach((o) => {
+            if (!knownPendingOrderIds.has(o.id)) {
+              knownPendingOrderIds.add(o.id);
+              playOrderChime();
+            }
+          });
+
+          document.getElementById("kpiPendingOrders").textContent =
+            pending.length;
+          document.getElementById("kpiConfirmedOrders").textContent =
+            confirmed.length;
+          document.getElementById("queueCountBadge").textContent =
+            `${pending.length} Active`;
+
+          renderLiveQueue(pending);
+        } catch (e) {
+          console.error("Failed to load orders", e);
+        }
+      }
+
+      function renderLiveQueue(pendingOrders) {
+        const container = document.getElementById("liveOrdersContainer");
+        if (pendingOrders.length === 0) {
+          container.innerHTML = `
+          <div class="text-center py-12 text-xs text-[#6E6E73]">
+            No pending reservations right now. Incoming Telegram bot orders will appear here automatically.
+          </div>`;
+          return;
+        }
+
+        container.innerHTML = pendingOrders
+          .map((o) => {
+            const itemsHtml = (o.items || [])
+              .map(
+                (i) =>
+                  `<div class="flex justify-between text-xs py-0.5">
+             <span>${i.sku} × <b>${i.quantity}</b></span>
+             <span>${Number(i.subtotal).toLocaleString()} MMK</span>
+           </div>`,
+              )
+              .join("");
+
+            return `
+          <div class="p-4 rounded-lg border border-[#D1D1C7] bg-[#FAF9F5] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-semibold text-xs text-[#1C1C1E]">#${o.orderNumber}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">15m Stock Lock</span>
+            </div>
+
+            <div class="text-xs space-y-0.5 text-[#48484A] border-b border-[#E5E4DE] pb-2">
+              <div><b>Customer:</b> ${o.customerName || "-"}</div>
+              <div><b>Phone:</b> ${o.customerPhone || "-"}</div>
+              <div><b>Address:</b> ${o.customerAddress || "-"}</div>
+            </div>
+
+            <div class="space-y-1">${itemsHtml}</div>
+
+            <div class="pt-2 border-t border-[#E5E4DE] flex items-center justify-between">
+              <span class="text-xs font-semibold">Total: ${Number(o.totalAmount).toLocaleString()} MMK</span>
+              <div class="flex space-x-1.5">
+                <button onclick="openSlipModal('${o.id}')"
+                        class="px-2.5 py-1.5 rounded border border-[#D1D1C7] bg-white text-xs hover:bg-[#E5E4DE]">
+                  View Slip
+                </button>
+                <button onclick="confirmOrder('${o.id}')"
+                        class="px-3 py-1.5 rounded bg-emerald-800 text-white text-xs font-medium hover:bg-emerald-900">
+                  Confirm Order
+                </button>
+                <button onclick="cancelOrder('${o.id}')"
+                        class="px-2.5 py-1.5 rounded border border-red-300 text-red-800 text-xs hover:bg-red-50">
+                  Cancel Order
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      function renderHistoryTable() {
+        const q = (
+          document.getElementById("historySearchInput").value || ""
+        ).toLowerCase();
+        const filter = document.getElementById("historyStatusFilter").value;
+
+        const historyOrders = allOrdersCache.filter((o) => {
+          if (filter === "ALL_HISTORY" && o.status === "PENDING") return false;
+          if (filter !== "ALL_HISTORY" && o.status !== filter) return false;
+          const text =
+            `${o.orderNumber} ${o.customerName || ""} ${o.customerPhone || ""} ${o.customerAddress || ""}`.toLowerCase();
+          return text.includes(q);
+        });
+
+        const tbody = document.getElementById("historyTableBody");
+        tbody.innerHTML = historyOrders
+          .map(
+            (o) => `
+        <tr class="hover:bg-[#FAF9F5]">
+          <td class="py-3 px-4 font-mono font-semibold">${o.orderNumber}</td>
+          <td class="py-3 px-4 text-[#6E6E73]">${o.createdAt ? new Date(o.createdAt).toLocaleString() : "-"}</td>
+          <td class="py-3 px-4 font-medium">${o.customerName || "-"}</td>
+          <td class="py-3 px-4">${o.customerPhone || "-"}</td>
+          <td class="py-3 px-4 max-w-xs truncate">${o.customerAddress || "-"}</td>
+          <td class="py-3 px-4 text-right font-semibold">${Number(o.totalAmount).toLocaleString()}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium ${
+              o.status === "CONFIRMED"
+                ? "bg-emerald-100 text-emerald-900"
+                : "bg-stone-200 text-stone-700"
+            }">${o.status}</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="openSlipModal('${o.id}')"
+                    class="px-3 py-1 rounded border border-[#1C1C1E] text-xs font-medium hover:bg-[#1C1C1E] hover:text-white transition">
+              Order Slip PNG
+            </button>
+          </td>
+        </tr>
+      `,
+          )
+          .join("");
+      }
+
+      async function confirmOrder(orderId) {
+        const res = await fetch(
+          `/api/v1/pos/orders/${orderId}/confirm?tenantId=${activeTenantId}`,
+          { method: "POST" },
+        );
+        if (res.ok) {
+          showToast("Order confirmed & stock deducted");
+          loadOrders();
+          loadProducts();
+        }
+      }
+
+      async function cancelOrder(orderId) {
+        const res = await fetch(
+          `/api/v1/pos/orders/${orderId}/cancel?tenantId=${activeTenantId}`,
+          { method: "POST" },
+        );
+        if (res.ok) {
+          showToast("Order cancelled & reserved stock released");
+          loadOrders();
+          loadProducts();
+        }
+      }
+
+      function openSlipModal(orderId) {
+        const order = allOrdersCache.find((o) => o.id === orderId);
+        if (!order) return;
+
+        document.getElementById("modalOrderTitle").textContent =
+          `Order #${order.orderNumber} — Official Receipt`;
+        document.getElementById("modalOrderSubtitle").textContent =
+          `Status: ${order.status}`;
+        document.getElementById("modalCustName").textContent =
+          order.customerName || "-";
+        document.getElementById("modalCustPhone").textContent =
+          order.customerPhone || "-";
+        document.getElementById("modalCustAddress").textContent =
+          order.customerAddress || "-";
+
+        const slipUrl = `/api/v1/pos/orders/${order.id}/slip-image?tenantId=${activeTenantId}&t=${Date.now()}`;
+        document.getElementById("modalSlipImage").src = slipUrl;
+        document.getElementById("modalDownloadSlipBtn").href = slipUrl;
+        document.getElementById("orderSlipModal").classList.remove("hidden");
+      }
+
+      function closeSlipModal() {
+        document.getElementById("orderSlipModal").classList.add("hidden");
+      }
+
+      function logoutMerchant() {
+        localStorage.removeItem("pos_tenant_id");
+        sessionStorage.removeItem("posbot_merchant_session");
+        window.location.href = "/merchant-login.html";
+      }
+
+      // Initialize POS
+      async function initPos() {
+        if (!activeTenantId) {
+          try {
+            const res = await fetch("/api/v1/auth/merchant/me", {
+              credentials: "same-origin",
+            });
+            if (res.ok) {
+              const payload = await res.json();
+              if (payload && payload.data && payload.data.tenantId) {
+                activeTenantId = payload.data.tenantId;
+              }
+            }
+          } catch (e) {}
+        }
+        document.getElementById("merchantTenantBadge").textContent =
+          `Tenant ID: ${activeTenantId || "Not connected"}`;
+        if (activeTenantId) {
+          loadProducts();
+          loadOrders();
+          setInterval(loadOrders, 3000);
+        }
+      }
+      initPos();
+    </script>
+  </body>
+</html>

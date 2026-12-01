@@ -1,0 +1,70 @@
+server:
+  port: 8080
+  connection-timeout: 60000
+  tomcat:
+    connection-timeout: 60000
+
+spring:
+  application:
+    name: pos-bot-core
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:posbot}
+    username: ${POSTGRES_USER:posuser}
+    password: ${POSTGRES_PASSWORD:pospassword}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 5
+      connection-timeout: 20000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 5000ms
+      repositories:
+        enabled: false
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+app:
+  reservation:
+    ttl-minutes: 15
+  storage:
+    strategy: LOCAL_DISK
+    base-dir: ${APP_STORAGE_BASE_DIR:./data/slips}
+  gemini:
+    api-key: ${GEMINI_API_KEY:changeme}
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+  ollama:
+    enabled: ${OLLAMA_ENABLED:true}
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_MODEL:posbot-ai}
+  telegram:
+    send-enabled: ${TELEGRAM_SEND_ENABLED:true}
+    base-url: ${TELEGRAM_BASE_URL:https://api.telegram.org}
+    webhook-secret-token: ${TELEGRAM_WEBHOOK_SECRET:}
+  admin:
+    master-key: ${ADMIN_MASTER_KEY:posbot-super-admin-master-key}

@@ -1,0 +1,36 @@
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Compiled artifacts & logs
+*.class
+*.jar
+*.war
+*.ear
+*.log
+logs/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Runtime Data & Installers
+data/
+*.deb
+.antigravity/
+
+# IDE & OS
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+.DS_Store
+Thumbs.db

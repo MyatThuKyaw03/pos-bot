@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merchant Sign In — Seller POS Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            cream: '#FAF9F5',
+            charcoal: '#1C1C1E',
+            warmborder: '#E5E4DE'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#FAF9F5] text-[#1C1C1E] font-sans antialiased min-h-screen flex flex-col justify-center items-center p-4">
+
+  <!-- Centered Corporate Login Card -->
+  <div class="w-full max-w-md bg-white border border-[#E5E4DE] rounded-xl shadow-sm overflow-hidden">
+
+    <!-- Corporate Header -->
+    <div class="px-6 pt-6 pb-5 border-b border-[#E5E4DE] flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-[#1C1C1E] text-white flex items-center justify-center font-bold text-xs tracking-tight shrink-0 shadow-sm">
+          POS
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold text-[#1C1C1E] tracking-tight">Seller POS Terminal</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Multi-Tenant Inventory &amp; Order Queue</p>
+        </div>
+      </div>
+      <span class="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-[#FAF9F5] text-[#1C1C1E] border border-[#E5E4DE]">
+        STORE AUTH
+      </span>
+    </div>
+
+    <!-- Store Access Key Form -->
+    <form id="merchantLoginForm" class="p-6 space-y-4" novalidate>
+      <div id="errorAlert" class="hidden rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700 font-medium"></div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="tenantUuidInput" class="block text-xs font-medium text-[#1C1C1E]">
+            Store Access Key (Tenant UUID)
+          </label>
+          <span class="text-[11px] font-mono text-slate-400">UUID v4</span>
+        </div>
+
+        <input id="tenantUuidInput"
+               type="text"
+               required
+               autofocus
+               autocomplete="off"
+               oninput="validateStoreAccessKey()"
+               placeholder="00000000-0000-4000-8000-000000000000"
+               class="w-full bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg px-3.5 py-2.5 text-xs font-mono text-[#1C1C1E] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-all duration-150" />
+
+        <!-- Instant Validation Status Line -->
+        <div id="keyValidationStatus" class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
+          <span id="validationDot" class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+          <span id="validationText">Enter your assigned Merchant Tenant UUID to verify store access</span>
+        </div>
+      </div>
+
+      <button id="loginSubmitBtn"
+              type="submit"
+              class="w-full inline-flex items-center justify-center gap-2 bg-[#1C1C1E] hover:bg-zinc-800 text-white font-medium text-xs py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed">
+        <span id="loginSpinner" class="hidden h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+        <span>Verify Store Access &amp; Enter POS</span>
+      </button>
+    </form>
+
+    <!-- Corporate Footer -->
+    <div class="px-6 py-3.5 bg-[#FAF9F5] border-t border-[#E5E4DE] flex items-center justify-between text-[11px] text-slate-500">
+      <span>Zero-Oversell Inventory Engine</span>
+      <span class="font-mono text-slate-600">Isolated Tenant Session</span>
+    </div>
+  </div>
+
+  <script>
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const tenantUuidInput = document.getElementById('tenantUuidInput');
+    const validationDot = document.getElementById('validationDot');
+    const validationText = document.getElementById('validationText');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    const errorAlert = document.getElementById('errorAlert');
+
+    function showError(msg) {
+      errorAlert.textContent = msg;
+      errorAlert.classList.remove('hidden');
+    }
+
+    window.validateStoreAccessKey = function() {
+      errorAlert.classList.add('hidden');
+      const val = tenantUuidInput.value.trim();
+
+      if (val.length === 0) {
+        tenantUuidInput.className = 'w-full bg-[#FAF9F5] border border-[#E5E4DE] rounded-lg px-3.5 py-2.5 text-xs font-mono text-[#1C1C1E] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-all duration-150';
+        validationDot.className = 'h-1.5 w-1.5 rounded-full bg-slate-300';
+        validationText.textContent = 'Store Access Key (Tenant UUID) is required';
+        validationText.className = 'text-slate-500';
+        loginSubmitBtn.disabled = true;
+        return false;
+      }
+
+      if (!UUID_REGEX.test(val)) {
+        tenantUuidInput.className = 'w-full bg-white border border-amber-400 rounded-lg px-3.5 py-2.5 text-xs font-mono text-[#1C1C1E] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all duration-150';
+        validationDot.className = 'h-1.5 w-1.5 rounded-full bg-amber-500';
+        validationText.textContent = 'Invalid UUID format (expected xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)';
+        validationText.className = 'text-amber-700 font-medium';
+        loginSubmitBtn.disabled = true;
+        return false;
+      }
+
+      tenantUuidInput.className = 'w-full bg-white border border-emerald-400 rounded-lg px-3.5 py-2.5 text-xs font-mono text-[#1C1C1E] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-all duration-150';
+      validationDot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-500';
+      validationText.textContent = 'UUID format valid — press Enter to verify store status';
+      validationText.className = 'text-emerald-700 font-medium';
+      loginSubmitBtn.disabled = false;
+      return true;
+    };
+
+    document.getElementById('merchantLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validateStoreAccessKey()) {
+        return;
+      }
+
+      const tenantId = tenantUuidInput.value.trim();
+      const spinner = document.getElementById('loginSpinner');
+      spinner.classList.remove('hidden');
+      loginSubmitBtn.disabled = true;
+
+      try {
+        // 1. Validate merchant existence and active status against GET /api/v1/pos/merchants/{tenantId}
+        const checkRes = await fetch(`/api/v1/pos/merchants/${encodeURIComponent(tenantId)}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin'
+        });
+        const checkPayload = await checkRes.json().catch(() => null);
+        if (!checkRes.ok || !checkPayload || checkPayload.success === false || !checkPayload.data) {
+          throw new Error((checkPayload && checkPayload.message) ? checkPayload.message : 'Store Access Key not found');
+        }
+
+        const merchant = checkPayload.data;
+        if (merchant.isActive === false || merchant.subscriptionStatus === 'SUSPENDED') {
+          throw new Error('This merchant store subscription is currently SUSPENDED. Please contact your service provider.');
+        }
+
+        // 2. Establish isolated merchant session via POST /api/v1/auth/merchant/login
+        const loginRes = await fetch('/api/v1/auth/merchant/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ tenantUuid: tenantId })
+        });
+        const loginPayload = await loginRes.json().catch(() => null);
+        if (!loginRes.ok || !loginPayload || loginPayload.success === false) {
+          throw new Error((loginPayload && loginPayload.message) ? loginPayload.message : `Authentication failed (HTTP ${loginRes.status})`);
+        }
+
+        if (loginPayload.data && loginPayload.data.sessionToken) {
+          sessionStorage.setItem('posbot_merchant_session', JSON.stringify(loginPayload.data));
+        }
+        window.location.href = '/pos.html';
+      } catch (err) {
+        showError(err.message);
+        tenantUuidInput.className = 'w-full bg-white border border-red-400 rounded-lg px-3.5 py-2.5 text-xs font-mono text-[#1C1C1E] focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-150';
+        validationDot.className = 'h-1.5 w-1.5 rounded-full bg-red-500';
+        validationText.textContent = 'Store verification failed';
+        validationText.className = 'text-red-600 font-medium';
+      } finally {
+        spinner.classList.add('hidden');
+        loginSubmitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

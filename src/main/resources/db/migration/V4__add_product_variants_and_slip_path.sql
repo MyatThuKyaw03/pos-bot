@@ -1,0 +1,5 @@
+ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(64);
+ALTER TABLE products ADD COLUMN IF NOT EXISTS variant_attributes JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS slip_image_path VARCHAR(512);
+

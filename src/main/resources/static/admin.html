@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super-Admin Console — Service Provider Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            cream: '#FAF9F5',
+            charcoal: '#1C1C1E'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#FAF9F5] text-[#1C1C1E] font-sans antialiased min-h-screen flex">
+
+  <!-- Dark Charcoal Left Sidebar (#1C1C1E) -->
+  <aside class="w-64 bg-[#1C1C1E] text-zinc-300 flex flex-col justify-between shrink-0 border-r border-zinc-800 select-none">
+    <div>
+      <!-- Brand Header -->
+      <div class="h-14 px-5 flex items-center justify-between border-b border-zinc-800">
+        <div class="flex items-center gap-2.5">
+          <div class="h-7 w-7 rounded-md bg-[#FAF9F5] text-[#1C1C1E] flex items-center justify-center font-bold text-xs tracking-tight">
+            SP
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-white tracking-tight">POS Bot Cloud</div>
+            <div class="text-[11px] text-zinc-400">Super-Admin Console</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">v1.0</span>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1">
+        <div class="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          Platform Control
+        </div>
+
+        <button type="button"
+                data-nav="merchants"
+                onclick="switchTab('merchants')"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium bg-zinc-800 text-white transition-colors duration-150">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01" />
+            </svg>
+            Merchants
+          </span>
+          <span id="sidebarMerchantCount" class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-700 text-zinc-200">0</span>
+        </button>
+
+        <button type="button"
+                data-nav="tokens"
+                onclick="switchTab('tokens')"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors duration-150">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            API &amp; Bot Tokens
+          </span>
+          <span id="sidebarTokenCount" class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">0</span>
+        </button>
+
+        <button type="button"
+                data-nav="plans"
+                onclick="switchTab('plans')"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors duration-150">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+            Subscription Plans
+          </span>
+        </button>
+
+        <button type="button"
+                data-nav="audit"
+                onclick="switchTab('audit')"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors duration-150">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            System Audit Logs
+          </span>
+          <span id="sidebarAuditCount" class="text-[11px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Platform Metadata Footer (Isolated — No POS Links) -->
+    <div class="p-4 border-t border-zinc-800 space-y-2">
+      <div class="flex items-center justify-between text-[11px] text-zinc-400">
+        <span>Role</span>
+        <span class="font-mono text-zinc-200">SUPER_ADMIN</span>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-zinc-500">
+        <span>PostgreSQL 16 + Redis 7</span>
+        <span class="font-mono text-zinc-400">Multi-Tenant</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area (#FAF9F5 Cream-White Workspace) -->
+  <div class="flex-1 flex flex-col min-w-0 bg-[#FAF9F5]">
+
+    <!-- Top Bar with Server Health Status -->
+    <header class="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <h1 id="pageTitle" class="text-sm font-semibold text-[#1C1C1E]">Merchants Management</h1>
+        <span class="text-slate-300">|</span>
+        <span id="pageSubtitle" class="text-xs text-slate-500 hidden sm:inline">Provision multi-tenant sellers, bind Telegram @BotFather tokens, and manage subscriptions</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Server Health Badge -->
+        <div id="healthBadge"
+             class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span id="healthDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span id="healthText">System Healthy</span>
+          <span id="healthLatency" class="font-mono text-[11px] text-emerald-600/80"></span>
+        </div>
+
+        <button id="refreshBtn"
+                type="button"
+                onclick="fetchMerchants(true)"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-white text-[#1C1C1E] border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+          <span id="refreshSpinner" class="hidden h-3 w-3 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></span>
+          <span>Refresh</span>
+        </button>
+
+        <button type="button"
+                onclick="openRegisterModal()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-[#1C1C1E] text-white hover:bg-zinc-800 transition-colors duration-150 shadow-sm">
+          <span>+ Register New Merchant</span>
+        </button>
+
+        <button type="button"
+                onclick="logoutAdmin()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-white text-slate-600 hover:text-[#1C1C1E] border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Toast Banner Area -->
+    <div id="toastArea" class="px-6 pt-3 empty:hidden"></div>
+
+    <!-- Newly Created Merchant Provisioning Banner (Hidden until registration) -->
+    <div id="provisionedBanner" class="hidden px-6 pt-3">
+      <div class="bg-white border border-slate-300 rounded-lg p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-[#1C1C1E]" id="provisionedTitle">Merchant Provisioned</div>
+          <div class="text-xs text-slate-500 mt-0.5">
+            Generated Tenant UUID: <code id="provisionedUuid" class="font-mono font-semibold text-[#1C1C1E] bg-[#FAF9F5] px-2 py-0.5 rounded border border-slate-200"></code>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button"
+                  onclick="copyText(document.getElementById('provisionedUuid').textContent, 'Tenant UUID')"
+                  class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#1C1C1E] text-white hover:bg-zinc-800 transition-colors duration-150">
+            Copy Tenant UUID
+          </button>
+          <button type="button"
+                  onclick="document.getElementById('provisionedBanner').classList.add('hidden')"
+                  class="px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-500 hover:text-[#1C1C1E]">
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Views Container -->
+    <main class="p-6 flex-1 space-y-6 max-w-[1440px] w-full mx-auto">
+
+      <!-- KPI Summary Bar (Crisp White Cards) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Total Registered Merchants</div>
+          <div id="kpiTotalMerchants" class="text-2xl font-semibold text-[#1C1C1E] mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Isolated by <code class="font-mono text-slate-700">tenant_id UUID</code></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Active Subscriptions</div>
+          <div id="kpiActiveMerchants" class="text-2xl font-semibold text-emerald-700 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Bot webhooks &amp; tenant access active</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Suspended Accounts</div>
+          <div id="kpiSuspendedMerchants" class="text-2xl font-semibold text-red-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Login &amp; webhook execution blocked</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Active Bot Tokens</div>
+          <div id="kpiConfiguredBots" class="text-2xl font-semibold text-[#1C1C1E] mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Bound to Telegram Webhook API</div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: MERCHANTS MANAGEMENT -->
+      <section id="view-merchants" class="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+        <!-- Table Toolbar -->
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-[#1C1C1E]">Registered Merchants</h2>
+            <span id="tableCountBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-[#FAF9F5] text-slate-700 border border-slate-200">0</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="searchInput"
+                   type="text"
+                   oninput="renderAll()"
+                   placeholder="Filter by merchant name or tenant UUID..."
+                   class="w-64 bg-[#FAF9F5] border border-slate-200 rounded-md px-3 py-1.5 text-xs text-[#1C1C1E] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] focus:bg-white transition-colors duration-150" />
+
+            <select id="statusFilter"
+                    onchange="renderAll()"
+                    class="bg-[#FAF9F5] border border-slate-200 rounded-md px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150">
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">ACTIVE Only</option>
+              <option value="SUSPENDED">SUSPENDED Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Compact High-Density Data Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#FAF9F5] border-b border-slate-200 text-xs font-medium text-slate-500">
+                <th class="py-2.5 px-4">Merchant Name</th>
+                <th class="py-2.5 px-4">Tenant UUID</th>
+                <th class="py-2.5 px-4">Active Bot Token (Masked)</th>
+                <th class="py-2.5 px-4">Plan Tier</th>
+                <th class="py-2.5 px-4">Subscription Status</th>
+                <th class="py-2.5 px-4">Created Date</th>
+                <th class="py-2.5 px-4 text-right">Status Toggle &amp; Token</th>
+              </tr>
+            </thead>
+            <tbody id="merchantsTableBody" class="divide-y divide-slate-200 text-xs">
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-500">Loading registered merchants...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: API & BOT TOKENS (ACTIVE TOKEN LIST) -->
+      <section id="view-tokens" class="hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-[#1C1C1E]">Active Telegram Bot Tokens &amp; Webhook Bindings</h2>
+              <p class="text-xs text-slate-500 mt-0.5">All tokens are masked by default. Click a masked token to reveal it or rotate credentials immediately.</p>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded bg-[#FAF9F5] text-slate-700 border border-slate-200">
+              Header: X-Telegram-Bot-Api-Secret-Token
+            </span>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#FAF9F5] border-b border-slate-200 text-xs font-medium text-slate-500">
+                  <th class="py-2.5 px-4">Merchant &amp; Status</th>
+                  <th class="py-2.5 px-4">Tenant Webhook Endpoint URL</th>
+                  <th class="py-2.5 px-4">Bound @BotFather Token</th>
+                  <th class="py-2.5 px-4 text-right">Token Rotation</th>
+                </tr>
+              </thead>
+              <tbody id="tokensTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SUBSCRIPTION PLANS -->
+      <section id="view-plans" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-[#1C1C1E]">STARTER</h3>
+                <span id="planStarterCount" class="text-xs font-medium px-2 py-0.5 rounded bg-[#FAF9F5] text-slate-700 border border-slate-200">0 merchants</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">For single-shop Telegram sellers</p>
+              <div class="text-xl font-semibold text-[#1C1C1E] mt-4">29,000 MMK <span class="text-xs font-normal text-slate-500">/ month</span></div>
+              <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                <li>&bull; Up to 100 active SKUs</li>
+                <li>&bull; 15-minute atomic stock reservation lock</li>
+                <li>&bull; Bilingual Burmese/English AI replies</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="bg-white border-2 border-[#1C1C1E] rounded-lg p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-[#1C1C1E]">GROWTH</h3>
+                <span id="planGrowthCount" class="text-xs font-medium px-2 py-0.5 rounded bg-[#1C1C1E] text-white">0 merchants</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Default tier for high-volume retail stores</p>
+              <div class="text-xl font-semibold text-[#1C1C1E] mt-4">79,000 MMK <span class="text-xs font-normal text-slate-500">/ month</span></div>
+              <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                <li>&bull; Unlimited SKUs &amp; zero-oversell protection</li>
+                <li>&bull; Real-time POS confirmation notifications</li>
+                <li>&bull; Gemini 3.8 Flash Function Calling</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-[#1C1C1E]">ENTERPRISE</h3>
+                <span id="planEnterpriseCount" class="text-xs font-medium px-2 py-0.5 rounded bg-[#FAF9F5] text-slate-700 border border-slate-200">0 merchants</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Multi-branch chains &amp; custom SLAs</p>
+              <div class="text-xl font-semibold text-[#1C1C1E] mt-4">199,000 MMK <span class="text-xs font-normal text-slate-500">/ month</span></div>
+              <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                <li>&bull; Dedicated webhook secret enforcement</li>
+                <li>&bull; Priority Gemini throughput &amp; failover</li>
+                <li>&bull; Full audit logging &amp; token rotation</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SYSTEM AUDIT LOGS -->
+      <section id="view-audit" class="hidden bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-[#1C1C1E]">System Audit Logs</h2>
+            <p class="text-xs text-slate-500">Immutable trace of tenant provisioning, status changes, and bot token rotations</p>
+          </div>
+          <button type="button"
+                  onclick="clearAuditLogs()"
+                  class="px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:text-[#1C1C1E] hover:bg-[#FAF9F5] transition-colors duration-150">
+            Clear Session View
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#FAF9F5] border-b border-slate-200 text-xs font-medium text-slate-500">
+                <th class="py-2.5 px-4">Timestamp</th>
+                <th class="py-2.5 px-4">Action</th>
+                <th class="py-2.5 px-4">Tenant / Target</th>
+                <th class="py-2.5 px-4">Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL 1: Register New Merchant -->
+  <div id="registerModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#1C1C1E]">Register New Merchant</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Auto-generates a multi-tenant UUID and binds their Telegram Bot Token</p>
+        </div>
+        <button type="button" onclick="closeRegisterModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+
+      <form id="registerMerchantForm" class="p-5 space-y-4">
+        <div>
+          <label for="regNameInput" class="block text-xs font-medium text-[#1C1C1E] mb-1">Merchant Name *</label>
+          <input id="regNameInput"
+                 type="text"
+                 required
+                 maxlength="255"
+                 placeholder="e.g. Yangon Specialty Coffee & Matcha"
+                 class="w-full bg-[#FAF9F5] border border-slate-300 rounded-md px-3 py-2 text-xs text-[#1C1C1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="regCurrencyInput" class="block text-xs font-medium text-[#1C1C1E] mb-1">Currency *</label>
+            <select id="regCurrencyInput"
+                    class="w-full bg-[#FAF9F5] border border-slate-300 rounded-md px-3 py-2 text-xs text-[#1C1C1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150">
+              <option value="MMK" selected>MMK (Myanmar Kyat)</option>
+              <option value="USD">USD (US Dollar)</option>
+              <option value="THB">THB (Thai Baht)</option>
+            </select>
+          </div>
+          <div>
+            <label for="regTierInput" class="block text-xs font-medium text-[#1C1C1E] mb-1">Subscription Tier *</label>
+            <select id="regTierInput"
+                    class="w-full bg-[#FAF9F5] border border-slate-300 rounded-md px-3 py-2 text-xs text-[#1C1C1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150">
+              <option value="STARTER">STARTER</option>
+              <option value="GROWTH" selected>GROWTH</option>
+              <option value="ENTERPRISE">ENTERPRISE</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="regTokenInput" class="block text-xs font-medium text-[#1C1C1E]">Telegram Bot Token (@BotFather)</label>
+            <button type="button"
+                    onclick="toggleInputMask('regTokenInput', this)"
+                    class="text-[11px] font-medium text-slate-500 hover:text-[#1C1C1E] transition-colors duration-150">
+              Reveal
+            </button>
+          </div>
+          <input id="regTokenInput"
+                 type="password"
+                 autocomplete="off"
+                 placeholder="1234567890:AAH_your_botfather_token_here"
+                 class="w-full bg-[#FAF9F5] border border-slate-300 rounded-md px-3 py-2 text-xs font-mono text-[#1C1C1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150" />
+          <p id="regTokenValidationMsg" class="text-[11px] text-slate-500 mt-1">
+            Expected format: <code class="font-mono">digits:alphanumeric_secret</code> from @BotFather.
+          </p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <button type="button"
+                  onclick="closeRegisterModal()"
+                  class="px-3.5 py-2 rounded-md text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-[#FAF9F5] transition-colors duration-150">
+            Cancel
+          </button>
+          <button id="regSubmitBtn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-[#1C1C1E] text-white hover:bg-zinc-800 transition-colors duration-150">
+            <span id="regSubmitSpinner" class="hidden h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span>Register Merchant</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Rotate Bot Token -->
+  <div id="rotateModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#1C1C1E]">Rotate Telegram Bot Token</h3>
+          <p id="rotateModalMerchantSubtitle" class="text-xs text-slate-500 mt-0.5 font-mono"></p>
+        </div>
+        <button type="button" onclick="closeRotateModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+      </div>
+
+      <form id="rotateTokenForm" class="p-5 space-y-4">
+        <input id="rotateMerchantId" type="hidden" />
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="rotateTokenInput" class="block text-xs font-medium text-[#1C1C1E]">New @BotFather Token *</label>
+            <button type="button"
+                    onclick="toggleInputMask('rotateTokenInput', this)"
+                    class="text-[11px] font-medium text-slate-500 hover:text-[#1C1C1E] transition-colors duration-150">
+              Reveal
+            </button>
+          </div>
+          <input id="rotateTokenInput"
+                 type="password"
+                 required
+                 autocomplete="off"
+                 placeholder="1234567890:AAH_your_botfather_token_here"
+                 class="w-full bg-[#FAF9F5] border border-slate-300 rounded-md px-3 py-2 text-xs font-mono text-[#1C1C1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1C1C1E] transition-colors duration-150" />
+          <p id="rotateTokenError" class="text-[11px] text-slate-500 mt-1">
+            Token is masked until you click Reveal. Must match <code class="font-mono">bot_id:secret</code> format.
+          </p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <button type="button"
+                  onclick="closeRotateModal()"
+                  class="px-3.5 py-2 rounded-md text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-[#FAF9F5] transition-colors duration-150">
+            Cancel
+          </button>
+          <button id="rotateSubmitBtn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-[#1C1C1E] text-white hover:bg-zinc-800 transition-colors duration-150">
+            <span id="rotateSubmitSpinner" class="hidden h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span>Rotate Token</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- State ---
+    let merchantsList = [];
+    const revealedTokens = new Set();
+    const auditLogs = [];
+
+    const BOT_TOKEN_REGEX = /^\d{6,15}:[A-Za-z0-9_-]{10,}$/;
+
+    // --- Helpers ---
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function maskToken(token) {
+      if (!token || !token.trim()) return null;
+      const t = token.trim();
+      if (t.length <= 10) return '••••••••';
+      return `${t.slice(0, 5)}••••••••••••${t.slice(-4)}`;
+    }
+
+    function formatDate(isoStr) {
+      if (!isoStr) return '—';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function recordAudit(action, target, details) {
+      auditLogs.unshift({
+        timestamp: new Date().toLocaleTimeString(),
+        action,
+        target,
+        details
+      });
+      renderAuditLogs();
+    }
+
+    function showToast(message, type = 'success') {
+      const toastArea = document.getElementById('toastArea');
+      const banner = document.createElement('div');
+      const style = type === 'error'
+        ? 'bg-red-50 border-red-200 text-red-800'
+        : 'bg-[#1C1C1E] border-zinc-800 text-white';
+      banner.className = `border rounded-md px-4 py-2.5 text-xs font-medium flex items-center justify-between shadow-sm transition-colors duration-150 ${style}`;
+      banner.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <button type="button" class="ml-4 opacity-70 hover:opacity-100 text-sm leading-none">&times;</button>
+      `;
+      banner.querySelector('button').onclick = () => banner.remove();
+      toastArea.innerHTML = '';
+      toastArea.appendChild(banner);
+      setTimeout(() => {
+        if (banner.parentNode) banner.remove();
+      }, 4500);
+    }
+
+    function toggleInputMask(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Mask';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Reveal';
+      }
+    }
+
+    async function copyText(value, label) {
+      try {
+        await navigator.clipboard.writeText(value);
+        showToast(`Copied ${label} to clipboard`);
+      } catch (_) {
+        showToast(`Could not copy ${label}`, 'error');
+      }
+    }
+
+    // --- Tab Navigation ---
+    window.switchTab = function(tabName) {
+      const views = ['merchants', 'tokens', 'plans', 'audit'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === tabName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium bg-zinc-800 text-white transition-colors duration-150'
+          : 'nav-btn w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors duration-150';
+      });
+
+      const titles = {
+        merchants: ['Merchants Management', 'Provision multi-tenant sellers, bind Telegram @BotFather tokens, and manage subscriptions'],
+        tokens: ['API & Bot Tokens', 'View active token list, webhook bindings, and rotate Telegram @BotFather tokens'],
+        plans: ['Subscription Plans', 'Multi-tenant billing tiers and capacity limits across registered sellers'],
+        audit: ['System Audit Logs', 'Chronological trace of administrative actions performed in this console']
+      };
+      if (titles[tabName]) {
+        document.getElementById('pageTitle').textContent = titles[tabName][0];
+        document.getElementById('pageSubtitle').textContent = titles[tabName][1];
+      }
+    };
+
+    // --- API Calls (Uses Admin Session Cookie / X-Admin-Session-Token / X-Admin-Master-Key) ---
+    async function apiRequest(url, options = {}) {
+      const start = performance.now();
+      const sessionToken = sessionStorage.getItem('posbot_admin_session_token') || '';
+      const headers = Object.assign(
+        { 'Content-Type': 'application/json' },
+        sessionToken ? { 'X-Admin-Session-Token': sessionToken } : {},
+        options.headers || {}
+      );
+      const response = await fetch(url, Object.assign({ credentials: 'same-origin' }, options, { headers }));
+      const elapsedMs = Math.round(performance.now() - start);
+      updateHealthIndicator(response.ok, elapsedMs);
+
+      if (response.status === 401) {
+        window.location.href = '/admin-login.html';
+        throw new Error('Unauthorized');
+      }
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_) {
+        payload = null;
+      }
+
+      if (!response.ok || (payload && payload.success === false)) {
+        const msg = (payload && payload.message) ? payload.message : `HTTP ${response.status}`;
+        throw new Error(msg);
+      }
+      return payload ? payload.data : null;
+    }
+
+    function updateHealthIndicator(healthy, latencyMs) {
+      const badge = document.getElementById('healthBadge');
+      const dot = document.getElementById('healthDot');
+      const text = document.getElementById('healthText');
+      const latency = document.getElementById('healthLatency');
+
+      if (healthy) {
+        badge.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+        text.textContent = 'System Healthy';
+        latency.textContent = `${latencyMs}ms`;
+      } else {
+        badge.className = 'inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        dot.className = 'h-2 w-2 rounded-full bg-red-500';
+        text.textContent = 'API Degraded';
+        latency.textContent = '';
+      }
+    }
+
+    async function fetchMerchants(manual = false) {
+      const spinner = document.getElementById('refreshSpinner');
+      spinner.classList.remove('hidden');
+      try {
+        const data = await apiRequest('/api/v1/admin/merchants');
+        merchantsList = data || [];
+        renderAll();
+        if (manual) {
+          recordAudit('HEALTH_SYNC', 'Platform API', `Refreshed ${merchantsList.length} merchant tenant records`);
+        }
+      } catch (err) {
+        showToast(`Failed to load merchants: ${err.message}`, 'error');
+      } finally {
+        spinner.classList.add('hidden');
+      }
+    }
+
+    // --- Rendering ---
+    function renderAll() {
+      const total = merchantsList.length;
+      const activeCount = merchantsList.filter(m => m.isActive !== false).length;
+      const suspendedCount = total - activeCount;
+      const configuredBots = merchantsList.filter(m => m.telegramBotToken && m.telegramBotToken.trim().length > 0).length;
+
+      document.getElementById('sidebarMerchantCount').textContent = String(total);
+      document.getElementById('sidebarTokenCount').textContent = String(configuredBots);
+      document.getElementById('kpiTotalMerchants').textContent = String(total);
+      document.getElementById('kpiActiveMerchants').textContent = String(activeCount);
+      document.getElementById('kpiSuspendedMerchants').textContent = String(suspendedCount);
+      document.getElementById('kpiConfiguredBots').textContent = String(configuredBots);
+
+      // Plan counts
+      const starterCount = merchantsList.filter(m => (m.subscriptionTier || 'GROWTH') === 'STARTER').length;
+      const growthCount = merchantsList.filter(m => (m.subscriptionTier || 'GROWTH') === 'GROWTH').length;
+      const enterpriseCount = merchantsList.filter(m => (m.subscriptionTier || 'GROWTH') === 'ENTERPRISE').length;
+      document.getElementById('planStarterCount').textContent = `${starterCount} merchants`;
+      document.getElementById('planGrowthCount').textContent = `${growthCount} merchants`;
+      document.getElementById('planEnterpriseCount').textContent = `${enterpriseCount} merchants`;
+
+      renderMerchantsTable();
+      renderTokensTable();
+    }
+
+    function renderMerchantsTable() {
+      const tbody = document.getElementById('merchantsTableBody');
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = merchantsList.filter(m => {
+        const isActive = m.isActive !== false;
+        const statusStr = isActive ? 'ACTIVE' : 'SUSPENDED';
+        if (statusFilter !== 'ALL' && statusStr !== statusFilter) return false;
+        if (!query) return true;
+        return (m.name && m.name.toLowerCase().includes(query))
+          || (m.id && m.id.toLowerCase().includes(query));
+      });
+
+      document.getElementById('tableCountBadge').textContent = String(filtered.length);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-500">
+              No matching merchants found. Click <strong>+ Register New Merchant</strong> to provision a tenant.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(m => {
+        const isActive = m.isActive !== false;
+        const tier = m.subscriptionTier || 'GROWTH';
+        const hasToken = m.telegramBotToken && m.telegramBotToken.trim().length > 0;
+        const isRevealed = revealedTokens.has(m.id);
+        const tokenDisplay = !hasToken
+          ? '<span class="text-slate-400 italic">Not bound</span>'
+          : isRevealed
+            ? escapeHtml(m.telegramBotToken)
+            : escapeHtml(m.maskedBotToken || maskToken(m.telegramBotToken));
+
+        const statusBadge = isActive
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+               <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>ACTIVE
+             </span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+               <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>SUSPENDED
+             </span>`;
+
+        const toggleBtnLabel = isActive ? 'Suspend' : 'Activate';
+        const toggleBtnStyle = isActive
+          ? 'text-red-700 bg-white border-slate-200 hover:bg-red-50 hover:border-red-200'
+          : 'text-emerald-700 bg-white border-slate-200 hover:bg-emerald-50 hover:border-emerald-200';
+
+        return `
+          <tr class="hover:bg-[#FAF9F5]/80 transition-colors duration-150">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-[#1C1C1E]">${escapeHtml(m.name)}</div>
+              <div class="text-[11px] text-slate-500">Currency: <span class="font-mono text-slate-700">${escapeHtml(m.currency || 'MMK')}</span></div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1.5">
+                <code class="font-mono text-xs text-[#1C1C1E] bg-[#FAF9F5] px-2 py-0.5 rounded border border-slate-200">${escapeHtml(m.id)}</code>
+                <button type="button"
+                        onclick="copyText('${escapeHtml(m.id)}', 'Tenant UUID')"
+                        title="Copy Tenant UUID"
+                        class="px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-600 hover:text-[#1C1C1E] hover:bg-[#FAF9F5] border border-transparent hover:border-slate-200 transition-colors duration-150">
+                  Copy
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1.5">
+                <button type="button"
+                        onclick="toggleRevealRowToken('${m.id}')"
+                        title="Click to reveal or mask token"
+                        class="font-mono text-xs text-left px-2 py-0.5 rounded bg-[#FAF9F5] border border-slate-200 text-slate-700 hover:border-slate-300 transition-colors duration-150">
+                  ${tokenDisplay}
+                </button>
+                ${hasToken ? `
+                  <button type="button"
+                          onclick="copyText('${escapeHtml(m.telegramBotToken)}', 'Bot Token')"
+                          class="px-2 py-0.5 rounded text-[11px] font-medium text-slate-600 bg-white border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+                    Copy
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block font-mono text-[11px] font-medium px-2 py-0.5 rounded bg-[#FAF9F5] text-slate-700 border border-slate-200">
+                ${escapeHtml(tier)}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              ${statusBadge}
+            </td>
+            <td class="py-3 px-4 text-slate-500 whitespace-nowrap">
+              ${escapeHtml(formatDate(m.createdAt))}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button"
+                        id="toggleBtn-${m.id}"
+                        onclick="toggleMerchantStatus('${m.id}', ${isActive})"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors duration-150 ${toggleBtnStyle}">
+                  <span id="toggleSpinner-${m.id}" class="hidden h-3 w-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                  <span>${toggleBtnLabel}</span>
+                </button>
+                <button type="button"
+                        onclick="openRotateModal('${m.id}')"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-[#1C1C1E] bg-white border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+                  Rotate Bot Token
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTokensTable() {
+      const tbody = document.getElementById('tokensTableBody');
+      if (merchantsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">No merchants registered.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = merchantsList.map(m => {
+        const webhookUrl = `${window.location.origin}/api/v1/webhooks/telegram/${m.id}`;
+        const hasToken = m.telegramBotToken && m.telegramBotToken.trim().length > 0;
+        const isRevealed = revealedTokens.has(m.id);
+        const isActive = m.isActive !== false;
+        const dotClass = isActive ? 'bg-emerald-500' : 'bg-red-500';
+        return `
+          <tr class="hover:bg-[#FAF9F5]/80 transition-colors duration-150">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full ${dotClass}"></span>
+                <span class="font-semibold text-[#1C1C1E]">${escapeHtml(m.name)}</span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-500 mt-0.5">${escapeHtml(m.id)}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1.5">
+                <code class="font-mono text-xs text-slate-700 bg-[#FAF9F5] px-2 py-0.5 rounded border border-slate-200">${escapeHtml(webhookUrl)}</code>
+                <button type="button"
+                        onclick="copyText('${escapeHtml(webhookUrl)}', 'Webhook URL')"
+                        class="px-2 py-0.5 rounded text-[11px] font-medium text-slate-600 bg-white border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+                  Copy URL
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-4 font-mono">
+              <div class="flex items-center gap-1.5">
+                <button type="button"
+                        onclick="toggleRevealRowToken('${m.id}')"
+                        class="px-2 py-0.5 rounded bg-[#FAF9F5] border border-slate-200 text-slate-700">
+                  ${hasToken ? (isRevealed ? escapeHtml(m.telegramBotToken) : escapeHtml(m.maskedBotToken || maskToken(m.telegramBotToken))) : 'Not bound'}
+                </button>
+                ${hasToken ? `
+                  <button type="button"
+                          onclick="copyText('${escapeHtml(m.telegramBotToken)}', 'Bot Token')"
+                          class="px-2 py-0.5 rounded text-[11px] font-sans font-medium text-slate-600 bg-white border border-slate-200 hover:bg-[#FAF9F5] transition-colors duration-150">
+                    Copy
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button type="button"
+                      onclick="openRotateModal('${m.id}')"
+                      class="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1C1C1E] text-white hover:bg-zinc-800 transition-colors duration-150">
+                Rotate Token
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAuditLogs() {
+      document.getElementById('sidebarAuditCount').textContent = String(auditLogs.length);
+      const tbody = document.getElementById('auditTableBody');
+      if (auditLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500">No administrative actions recorded in this session yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = auditLogs.map(item => `
+        <tr class="hover:bg-[#FAF9F5]/80">
+          <td class="py-2.5 px-4 font-mono text-slate-500">${escapeHtml(item.timestamp)}</td>
+          <td class="py-2.5 px-4">
+            <span class="font-mono text-[11px] font-medium px-2 py-0.5 rounded bg-[#FAF9F5] text-[#1C1C1E] border border-slate-200">
+              ${escapeHtml(item.action)}
+            </span>
+          </td>
+          <td class="py-2.5 px-4 font-medium text-[#1C1C1E]">${escapeHtml(item.target)}</td>
+          <td class="py-2.5 px-4 text-slate-600">${escapeHtml(item.details)}</td>
+        </tr>
+      `).join('');
+    }
+
+    window.clearAuditLogs = function() {
+      auditLogs.length = 0;
+      renderAuditLogs();
+    };
+
+    window.toggleRevealRowToken = function(merchantId) {
+      if (revealedTokens.has(merchantId)) {
+        revealedTokens.delete(merchantId);
+      } else {
+        revealedTokens.add(merchantId);
+      }
+      renderAll();
+    };
+
+    // --- Actions: Suspend / Activate Merchant ---
+    window.toggleMerchantStatus = async function(merchantId, currentlyActive) {
+      const spinner = document.getElementById(`toggleSpinner-${merchantId}`);
+      if (spinner) spinner.classList.remove('hidden');
+      const nextActive = !currentlyActive;
+
+      try {
+        const updated = await apiRequest(`/api/v1/admin/merchants/${encodeURIComponent(merchantId)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive: nextActive })
+        });
+        recordAudit(
+          nextActive ? 'MERCHANT_ACTIVATED' : 'MERCHANT_SUSPENDED',
+          `${updated.name} (${updated.id})`,
+          `Subscription status set to ${updated.subscriptionStatus}`
+        );
+        showToast(`Merchant "${updated.name}" is now ${updated.subscriptionStatus}`);
+        await fetchMerchants(false);
+      } catch (err) {
+        showToast(`Status update failed: ${err.message}`, 'error');
+      } finally {
+        if (spinner) spinner.classList.add('hidden');
+      }
+    };
+
+    // --- Modal 1: Register New Merchant ---
+    window.openRegisterModal = function() {
+      document.getElementById('registerMerchantForm').reset();
+      document.getElementById('regTokenInput').type = 'password';
+      document.getElementById('registerModal').classList.remove('hidden');
+    };
+
+    window.closeRegisterModal = function() {
+      document.getElementById('registerModal').classList.add('hidden');
+    };
+
+    document.getElementById('registerMerchantForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regNameInput').value.trim();
+      const currency = document.getElementById('regCurrencyInput').value.trim();
+      const subscriptionTier = document.getElementById('regTierInput').value.trim();
+      const rawToken = document.getElementById('regTokenInput').value.trim();
+
+      if (rawToken && !BOT_TOKEN_REGEX.test(rawToken)) {
+        showToast('Invalid Telegram Bot Token format. Expected <digits>:<alphanumeric_secret> from @BotFather.', 'error');
+        return;
+      }
+
+      const spinner = document.getElementById('regSubmitSpinner');
+      spinner.classList.remove('hidden');
+      try {
+        const created = await apiRequest('/api/v1/admin/merchants', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            currency,
+            subscriptionTier,
+            telegramBotToken: rawToken || null,
+            isActive: true
+          })
+        });
+        recordAudit('MERCHANT_REGISTERED', `${created.name} (${created.id})`, `Tier=${created.subscriptionTier}, Currency=${created.currency}`);
+        document.getElementById('provisionedTitle').textContent = `Provisioned "${created.name}" (${created.subscriptionTier})`;
+        document.getElementById('provisionedUuid').textContent = created.id;
+        document.getElementById('provisionedBanner').classList.remove('hidden');
+        showToast(`Registered merchant "${created.name}" (${created.id})`);
+        closeRegisterModal();
+        await fetchMerchants(false);
+      } catch (err) {
+        showToast(`Registration failed: ${err.message}`, 'error');
+      } finally {
+        spinner.classList.add('hidden');
+      }
+    });
+
+    // --- Modal 2: Rotate Bot Token ---
+    window.openRotateModal = function(merchantId) {
+      const merchant = merchantsList.find(m => m.id === merchantId);
+      if (!merchant) return;
+      document.getElementById('rotateMerchantId').value = merchant.id;
+      document.getElementById('rotateModalMerchantSubtitle').textContent = `${merchant.name} (${merchant.id})`;
+      const tokenInput = document.getElementById('rotateTokenInput');
+      tokenInput.value = merchant.telegramBotToken || '';
+      tokenInput.type = 'password';
+      document.getElementById('rotateModal').classList.remove('hidden');
+    };
+
+    window.closeRotateModal = function() {
+      document.getElementById('rotateModal').classList.add('hidden');
+    };
+
+    document.getElementById('rotateTokenForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const merchantId = document.getElementById('rotateMerchantId').value;
+      const newToken = document.getElementById('rotateTokenInput').value.trim();
+
+      if (!BOT_TOKEN_REGEX.test(newToken)) {
+        showToast('Invalid @BotFather token format. Expected <bot_id>:<secret>.', 'error');
+        return;
+      }
+
+      const spinner = document.getElementById('rotateSubmitSpinner');
+      spinner.classList.remove('hidden');
+      try {
+        const updated = await apiRequest(`/api/v1/admin/merchants/${encodeURIComponent(merchantId)}/token`, {
+          method: 'PATCH',
+          body: JSON.stringify({ telegramBotToken: newToken })
+        });
+        recordAudit('BOT_TOKEN_ROTATED', `${updated.name} (${updated.id})`, `Rotated token to ${maskToken(newToken)}`);
+        showToast(`Rotated Telegram Bot Token for "${updated.name}"`);
+        closeRotateModal();
+        await fetchMerchants(false);
+      } catch (err) {
+        showToast(`Token rotation failed: ${err.message}`, 'error');
+      } finally {
+        spinner.classList.add('hidden');
+      }
+    });
+
+    window.logoutAdmin = async function() {
+      try {
+        await fetch('/api/v1/auth/admin/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (_) {}
+      sessionStorage.removeItem('posbot_admin_session_token');
+      window.location.href = '/admin-login.html';
+    };
+
+    // --- Init ---
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAuditLogs();
+      fetchMerchants(true);
+    });
+  </script>
+</body>
+</html>

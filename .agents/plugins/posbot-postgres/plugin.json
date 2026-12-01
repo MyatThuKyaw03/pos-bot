@@ -1,0 +1,12 @@
+{
+  "name": "posbot-postgres",
+  "displayName": "POS Bot PostgreSQL MCP",
+  "description": "PostgreSQL 16 MCP server integration for inspecting and querying the posbot multi-tenant database.",
+  "version": "0.1.0",
+  "suggestedPrompts": [
+    "Query all active products and stock levels across tenants in posbot",
+    "Inspect orders in PENDING status and their expiration times",
+    "Check schema constraints on merchants, products, orders, and order_items"
+  ]
+}
+

@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:h2:mem:posbot_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;INIT=CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE\;CREATE DOMAIN IF NOT EXISTS JSONB AS JSON}
+    username: ${TEST_DB_USER:sa}
+    password: ${TEST_DB_PASSWORD:}
+    driver-class-name: ${TEST_DB_DRIVER:org.h2.Driver}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  storage:
+    base-dir: target/test-slips
+  telegram:
+    send-enabled: false
+    webhook-secret-token: "test-webhook-secret-token"
+  gemini:
+    api-key: ${GEMINI_API_KEY:changeme}
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+  admin:
+    master-key: ${ADMIN_MASTER_KEY:posbot-super-admin-master-key}
